@@ -36,3 +36,26 @@ into small, tested classes you can import.
 - [What's next](#whats-next)
 - [License](#license)
 
+## Notebooks
+
+Each notebook is a self-contained lesson: motivation, the maths, runnable
+cells, hand-checked numbers, and four exercises that push past what the cells
+show.
+
+| # | Notebook | What it covers | Code cells |
+|---|----------|---------------|-----------:|
+| 01 | [Linear regression from scratch](notebooks/01_linear_regression_from_scratch.ipynb) | The one-feature closed form, the normal equation via $X^TX$, residuals, a collinear matrix that refuses to fit | 7 |
+| 02 | [Gradient descent](notebooks/02_gradient_descent.ipynb) | The update rule, learning-rate sweeps (including divergence), why scaling stabilises training, stopping rules and loss curves | 7 |
+| 03 | [Logistic regression](notebooks/03_logistic_regression.ipynb) | Sigmoid, log loss, fitting on two features, sweeping the decision threshold, L2 regularisation, class imbalance | 7 |
+| 04 | [k-nearest neighbours](notebooks/04_knn.ipynb) | Distance functions, a from-scratch KNN with weighted voting, why unscaled features destroy it, choosing `k` with leave-one-out | 6 |
+| 05 | [Decision trees](notebooks/05_decision_tree.ipynb) | Gini and entropy by hand, information-gain ranking, growing and printing a tree, depth sweeps, the greedy XOR trap | 6 |
+| 06 | [Random forests](notebooks/06_random_forest.ipynb) | Bootstrap sampling, feature subsampling, a forest built on the library tree, out-of-bag accuracy, variance across seeds | 6 |
+| 07 | [k-means clustering](notebooks/07_kmeans_clustering.ipynb) | Lloyd's algorithm step by step, k-means++ seeding, inertia, elbow plots and its failure modes | 6 |
+| 08 | [PCA](notebooks/08_pca_dimensionality_reduction.ipynb) | Covariance matrices, power iteration, deflation, explained variance ratio, projection and reconstruction error | 7 |
+| 09 | [Model evaluation metrics](notebooks/09_model_evaluation_metrics.ipynb) | Confusion matrices, precision/recall/F1, ROC AUC by ranks, regression metrics, split discipline | 8 |
+| 10 | [Feature engineering](notebooks/10_feature_engineering.ipynb) | Imputation, standardisation vs min-max, one-hot encoding, binning, interactions and the leakage trap | 8 |
+
+All 64 non-plotting code cells execute cleanly on the standard library; the four
+optional cells that draw a figure or print a pandas table need the packages in
+`requirements.txt`.
+
