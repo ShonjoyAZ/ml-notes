@@ -91,3 +91,23 @@ These are not illustrative numbers: each row is asserted by a unit test in
 | ROC AUC | `y=[0,0,1,1]`, scores `[0.1,0.4,0.35,0.8]` | `0.75` | `test_roc_auc_known_imperfect_ranking` |
 | Standard scaler | `[[1,2],[3,4],[5,6]]` | mean `[3.0, 4.0]`, std `1.632993162` | `test_learned_statistics` |
 
+## Install
+
+No installation is required to use the library -- it is plain Python 3.10+ and
+the standard library is the only dependency. Clone and put `src/` on the path:
+
+```bash
+git clone https://github.com/ShonjoyAZ/ml-notes.git
+cd ml-notes
+export PYTHONPATH="$PWD/src"
+python3 -c "import mlnotes; print(mlnotes.__version__)"
+```
+
+```
+0.2.0
+```
+
+The notebooks additionally need the packages listed in `requirements.txt`
+(numpy, pandas, matplotlib, jupyter). They are optional: only four cells across
+the ten notebooks use matplotlib or pandas.
+
