@@ -73,3 +73,21 @@ optional cells that draw a figure or print a pandas table need the packages in
 Every estimator returns and accepts plain `list[list[float]]` matrices. Nothing
 in `src/` imports a third-party package.
 
+## Results
+
+These are not illustrative numbers: each row is asserted by a unit test in
+`tests/`, so a regression in the maths fails the suite.
+
+| Experiment | Setup | Result | Test |
+|------------|-------|--------|------|
+| Linear regression, normal equation | `y = 2x + 1`, six points | `coef=2.000000`, `intercept=1.000000`, `R²=1.000000` | `test_normal_equation_recovers_exact_line` |
+| Linear regression, gradient descent | same data, `alpha=0.02` | `coef=2.000004`, `intercept=0.999981`, stops at 1394 steps | `test_gradient_descent_matches_normal_equation` |
+| Linear regression on noisy data | four points, best fit `y = 1.6x - 0.5` | `R²=0.984615384615` | `test_noisy_fit_reports_reference_r2` |
+| Logistic regression | 8 rows, separable after scaling | accuracy `1.0000`, ROC AUC `1.0000`, final log loss `0.007427` | `test_separable_data_is_classified_perfectly` |
+| Decision tree | play-tennis, `criterion="entropy"` | depth `2`, leaves `4`, train accuracy `1.000`, importances `[0.5509, 0.4491]` | `test_learns_the_training_data` |
+| k-means | nine points, three blobs, `random_state=7` | inertia `29/30 = 0.966667`, labels `[2,2,2,0,0,0,1,1,1]`, 2 iterations | `test_inertia_matches_reference_value` |
+| Elbow | same blobs, `k=1..4` | `188.562222`, `70.09`, `0.966667`, `0.658333` | `test_elbow_returns_decreasing_inertia` |
+| Metrics | `y_true=[3,-0.5,2,7]`, `y_pred=[2.5,0,2,8]` | MSE `0.375`, RMSE `0.612372436`, MAE `0.5`, R² `0.948608137045` | `test_mse_rmse_mae`, `test_r2_reference_value` |
+| ROC AUC | `y=[0,0,1,1]`, scores `[0.1,0.4,0.35,0.8]` | `0.75` | `test_roc_auc_known_imperfect_ranking` |
+| Standard scaler | `[[1,2],[3,4],[5,6]]` | mean `[3.0, 4.0]`, std `1.632993162` | `test_learned_statistics` |
+
