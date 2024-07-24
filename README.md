@@ -59,3 +59,17 @@ All 64 non-plotting code cells execute cleanly on the standard library; the four
 optional cells that draw a figure or print a pandas table need the packages in
 `requirements.txt`.
 
+## Library modules
+
+| Module | Contents |
+|--------|----------|
+| `mlnotes.linear` | `LinearRegression` (normal equation or batch gradient descent), `solve_linear_system` |
+| `mlnotes.logistic` | `LogisticRegression` with `predict_proba`, thresholding, L2 penalty, `sigmoid`, `log_loss` |
+| `mlnotes.metrics` | `accuracy`, `precision`, `recall`, `f1`, `confusion_matrix`, `roc_auc`, `mse`, `rmse`, `mae`, `r2` |
+| `mlnotes.preprocess` | `StandardScaler`, `MinMaxScaler`, seeded `train_test_split`, `one_hot`, `impute_mean` |
+| `mlnotes.tree` | `DecisionTreeClassifier` (multiway ID3-style, gini or entropy, depth and leaf limits), `gini`, `entropy`, `information_gain` |
+| `mlnotes.cluster` | `KMeans` with k-means++ and `n_init` restarts, `elbow`, `kmeans_plus_plus`, `squared_distance` |
+
+Every estimator returns and accepts plain `list[list[float]]` matrices. Nothing
+in `src/` imports a third-party package.
+
