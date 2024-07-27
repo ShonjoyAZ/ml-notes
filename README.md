@@ -199,3 +199,33 @@ print(model.predict(scaler.transform(X)))
 [0, 0, 0, 0, 1, 1, 1, 1]
 ```
 
+## Running the notebooks
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+jupyter lab notebooks/
+```
+
+Or render one notebook without a browser:
+
+```bash
+jupyter nbconvert --to notebook --execute notebooks/05_decision_tree.ipynb
+```
+
+The notebooks locate the library themselves, so they work whether Jupyter was
+started in the repository root or in `notebooks/`. Regenerate the `.ipynb` files
+after editing their sources:
+
+```bash
+python3 tools/make_notebooks.py
+```
+
+```
+01_linear_regression_from_scratch.ipynb: 17 cells (7 code)
+02_gradient_descent.ipynb: 16 cells (7 code)
+...
+10 notebooks, 157 cells total -> /path/to/ml-notes/notebooks
+```
+
