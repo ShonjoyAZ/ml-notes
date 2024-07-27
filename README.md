@@ -111,3 +111,91 @@ The notebooks additionally need the packages listed in `requirements.txt`
 (numpy, pandas, matplotlib, jupyter). They are optional: only four cells across
 the ten notebooks use matplotlib or pandas.
 
+## Usage
+
+A guided tour of every estimator, printed from fixed data so the output is
+stable:
+
+```bash
+cd ml-notes
+PYTHONPATH=src python3 -m mlnotes
+```
+
+```
+mlnotes tour -- standard library only
+
+Linear regression
+-----------------
+normal equation : y = 2.000x + 1.000
+gradient descent: y = 2.000x + 1.000 (1394 steps)
+train R2        : normal=1.000000  gd=1.000000
+
+Logistic regression
+-------------------
+probabilities   : 0.000 0.000 0.001 0.028 0.971 0.999 1.000 1.000
+accuracy        : 1.0000
+roc_auc         : 1.0000
+
+Metrics
+-------
+confusion_matrix: [[3, 1], [1, 3]]
+accuracy        : 0.7500
+f1              : 0.7500
+
+Decision tree
+-------------
+depth / leaves  : 2 / 4
+train accuracy  : 1.0000
+feature weights : 0.551, 0.449
+
+k-means clustering
+------------------
+inertia         : 1.026667
+labels          : [2, 2, 2, 0, 0, 0, 1, 1, 1]
+n_iter          : 2
+
+Split preview
+-------------
+train rows      : 7 -> [8, 5, 6, 9, 4, 0, 1]
+test rows       : 3 -> [7, 3, 2]
+```
+
+Fitting a model in your own script:
+
+```python
+from mlnotes import LinearRegression, train_test_split
+from mlnotes.metrics import rmse
+
+X = [[hours] for hours in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0)]
+y = [52.0, 55.0, 61.0, 65.0, 68.0, 74.0]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.34, random_state=42)
+model = LinearRegression().fit(X_train, y_train)
+print(f"fit: score = {model.intercept_:.2f} + {model.coef_[0]:.2f} * hours")
+print(f"held-out RMSE: {rmse(y_test, model.predict(X_test)):.3f}")
+```
+
+```
+fit: score = 47.52 + 4.29 * hours
+held-out RMSE: 0.751
+```
+
+Classifying with a probability threshold:
+
+```python
+from mlnotes import LogisticRegression, StandardScaler
+
+X = [[0.5], [1.0], [1.5], [2.0], [3.0], [3.5], [4.0], [5.0]]
+y = [0, 0, 0, 0, 1, 1, 1, 1]
+
+scaler = StandardScaler()
+model = LogisticRegression(learning_rate=0.5, n_iters=2000).fit(scaler.fit_transform(X), y)
+print([round(p, 3) for p in model.predict_proba(scaler.transform(X))])
+print(model.predict(scaler.transform(X)))
+```
+
+```
+[0.0, 0.0, 0.001, 0.028, 0.971, 0.999, 1.0, 1.0]
+[0, 0, 0, 0, 1, 1, 1, 1]
+```
+
