@@ -229,3 +229,45 @@ python3 tools/make_notebooks.py
 10 notebooks, 157 cells total -> /path/to/ml-notes/notebooks
 ```
 
+## Project structure
+
+```
+ml-notes/
+├── notebooks/                  # ten teaching notebooks (nbformat 4.5)
+│   ├── 01_linear_regression_from_scratch.ipynb
+│   ├── 02_gradient_descent.ipynb
+│   ├── 03_logistic_regression.ipynb
+│   ├── 04_knn.ipynb
+│   ├── 05_decision_tree.ipynb
+│   ├── 06_random_forest.ipynb
+│   ├── 07_kmeans_clustering.ipynb
+│   ├── 08_pca_dimensionality_reduction.ipynb
+│   ├── 09_model_evaluation_metrics.ipynb
+│   └── 10_feature_engineering.ipynb
+├── src/
+│   └── mlnotes/
+│       ├── __init__.py         # public API and version
+│       ├── __main__.py         # `python -m mlnotes` tour
+│       ├── linear.py           # normal equation + gradient descent
+│       ├── logistic.py         # sigmoid, log loss, thresholding
+│       ├── metrics.py          # classification and regression metrics
+│       ├── preprocess.py       # scalers, split, one-hot, imputation
+│       ├── tree.py             # ID3-style decision tree
+│       └── cluster.py          # k-means++ and elbow helper
+├── tests/                      # 116 unittest cases
+│   ├── __init__.py
+│   ├── test_cluster.py
+│   ├── test_linear.py
+│   ├── test_logistic.py
+│   ├── test_metrics.py
+│   ├── test_notebooks.py
+│   ├── test_preprocess.py
+│   └── test_tree.py
+├── tools/
+│   └── make_notebooks.py       # deterministic notebook generator
+├── CHANGELOG.md
+├── LICENSE
+├── README.md
+└── requirements.txt
+```
+
