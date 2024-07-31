@@ -271,3 +271,21 @@ ml-notes/
 └── requirements.txt
 ```
 
+## Testing
+
+```bash
+python3 -m unittest discover -s tests -t .
+```
+
+```
+....................................................................................................................
+----------------------------------------------------------------------
+Ran 116 tests in 0.121s
+
+OK
+```
+
+`tests/test_notebooks.py` also validates every notebook: nbformat 4 structure,
+sequential `execution_count`, cell ids, non-empty sources, and that all code
+cells compile.
+
