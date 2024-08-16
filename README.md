@@ -289,3 +289,16 @@ OK
 sequential `execution_count`, cell ids, non-empty sources, and that all code
 cells compile.
 
+## What's next
+
+- Binary threshold splits for the decision tree, so continuous features stop
+  being treated as categories (and XOR data fits at depth two).
+- Cross-validation helpers (`k_fold`, `stratified_k_fold`) instead of the
+  hand-rolled leave-one-out loop in notebook 04.
+- Multinomial logistic regression with softmax and a proper one-vs-rest
+  comparison.
+- PCA as an estimator class (`fit`, `transform`, `explained_variance_ratio_`)
+  built on the power-iteration code from notebook 08.
+- Visualisations committed as images so the notebooks render on GitHub without
+  executing them.
+
