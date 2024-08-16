@@ -302,3 +302,8 @@ cells compile.
 - Visualisations committed as images so the notebooks render on GitHub without
   executing them.
 
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE) for the full text.
+
+Copyright (c) 2026 Shonjoy
