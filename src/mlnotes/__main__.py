@@ -20,3 +20,15 @@ def _section(title: str) -> None:
     print("-" * len(title))
 
 
+def _linear_demo() -> None:
+    _section("Linear regression")
+    X = [[1.0], [2.0], [3.0], [4.0], [5.0], [6.0]]
+    y = [3.0, 5.0, 7.0, 9.0, 11.0, 13.0]
+    normal = LinearRegression().fit(X, y)
+    gd = LinearRegression(method="gd", learning_rate=0.02, n_iters=5000).fit(X, y)
+    print(f"normal equation : y = {normal.coef_[0]:.3f}x + {normal.intercept_:.3f}")
+    print(f"gradient descent: y = {gd.coef_[0]:.3f}x + {gd.intercept_:.3f} "
+          f"({gd.n_iter_} steps)")
+    print(f"train R2        : normal={normal.score(X, y):.6f}  gd={gd.score(X, y):.6f}")
+
+
