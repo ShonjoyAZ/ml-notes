@@ -32,3 +32,16 @@ def _linear_demo() -> None:
     print(f"train R2        : normal={normal.score(X, y):.6f}  gd={gd.score(X, y):.6f}")
 
 
+def _logistic_demo() -> None:
+    _section("Logistic regression")
+    X = [[0.5], [1.0], [1.5], [2.0], [3.0], [3.5], [4.0], [5.0]]
+    y = [0, 0, 0, 0, 1, 1, 1, 1]
+    scaler = StandardScaler()
+    Xs = scaler.fit_transform(X)
+    model = LogisticRegression(learning_rate=0.5, n_iters=2000).fit(Xs, y)
+    probabilities = model.predict_proba(Xs)
+    print("probabilities   : " + " ".join(f"{p:.3f}" for p in probabilities))
+    print(f"accuracy        : {model.score(Xs, y):.4f}")
+    print(f"roc_auc         : {roc_auc(y, probabilities):.4f}")
+
+
