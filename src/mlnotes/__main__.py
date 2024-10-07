@@ -14,3 +14,9 @@ from .preprocess import StandardScaler, train_test_split
 from .tree import DecisionTreeClassifier
 
 
+def _section(title: str) -> None:
+    print()
+    print(title)
+    print("-" * len(title))
+
+
