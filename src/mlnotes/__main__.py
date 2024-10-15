@@ -45,3 +45,12 @@ def _logistic_demo() -> None:
     print(f"roc_auc         : {roc_auc(y, probabilities):.4f}")
 
 
+def _metrics_demo() -> None:
+    _section("Metrics")
+    y_true = [1, 0, 1, 1, 0, 1, 0, 0]
+    y_pred = [1, 0, 1, 0, 0, 1, 1, 0]
+    print(f"confusion_matrix: {confusion_matrix(y_true, y_pred)}")
+    print(f"accuracy        : {accuracy(y_true, y_pred):.4f}")
+    print(f"f1              : {f1(y_true, y_pred):.4f}")
+
+
