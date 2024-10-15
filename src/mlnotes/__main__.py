@@ -54,3 +54,26 @@ def _metrics_demo() -> None:
     print(f"f1              : {f1(y_true, y_pred):.4f}")
 
 
+def _tree_demo() -> None:
+    _section("Decision tree")
+    # "Play tennis" style data: outlook splits first, then wind finishes the job
+    # for the sunny and rainy branches.
+    X = [
+        ["sunny", "weak"],
+        ["sunny", "strong"],
+        ["sunny", "weak"],
+        ["overcast", "weak"],
+        ["overcast", "strong"],
+        ["rain", "weak"],
+        ["rain", "strong"],
+        ["rain", "weak"],
+        ["sunny", "strong"],
+        ["overcast", "strong"],
+    ]
+    y = ["yes", "no", "yes", "yes", "yes", "yes", "no", "yes", "no", "yes"]
+    tree = DecisionTreeClassifier(max_depth=3, criterion="entropy").fit(X, y)
+    print(f"depth / leaves  : {tree.depth} / {tree.n_leaves}")
+    print(f"train accuracy  : {tree.score(X, y):.4f}")
+    print("feature weights : " + ", ".join(f"{w:.3f}" for w in tree.feature_importances_))
+
+
