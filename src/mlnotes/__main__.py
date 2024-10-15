@@ -77,3 +77,16 @@ def _tree_demo() -> None:
     print("feature weights : " + ", ".join(f"{w:.3f}" for w in tree.feature_importances_))
 
 
+def _cluster_demo() -> None:
+    _section("k-means clustering")
+    X = [
+        [0.0, 0.0], [0.5, 0.2], [0.2, 0.4],
+        [5.0, 5.0], [5.4, 4.8], [4.7, 5.2],
+        [10.0, 1.0], [10.3, 0.7], [9.6, 1.4],
+    ]
+    model = KMeans(n_clusters=3, random_state=7).fit(X)
+    print(f"inertia         : {model.inertia_:.6f}")
+    print(f"labels          : {model.labels_}")
+    print(f"n_iter          : {model.n_iter_}")
+
+
