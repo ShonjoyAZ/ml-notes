@@ -90,3 +90,19 @@ def _cluster_demo() -> None:
     print(f"n_iter          : {model.n_iter_}")
 
 
+def main() -> int:
+    print(f"mlnotes tour -- standard library only")
+    _linear_demo()
+    _logistic_demo()
+    _metrics_demo()
+    _tree_demo()
+    _cluster_demo()
+    _section("Split preview")
+    X_train, X_test, y_train, y_test = train_test_split(
+        [[i] for i in range(10)], list(range(10)), test_size=0.3, random_state=42
+    )
+    print(f"train rows      : {len(X_train)} -> {y_train}")
+    print(f"test rows       : {len(X_test)} -> {y_test}")
+    return 0
+
+
