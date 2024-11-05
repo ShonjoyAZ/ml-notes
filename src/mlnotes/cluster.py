@@ -8,3 +8,10 @@ from typing import Sequence
 __all__ = ["KMeans", "kmeans_plus_plus", "squared_distance", "elbow"]
 
 
+def squared_distance(a: Sequence[float], b: Sequence[float]) -> float:
+    """Squared Euclidean distance between two points."""
+    if len(a) != len(b):
+        raise ValueError(f"dimension mismatch: {len(a)} vs {len(b)}")
+    return sum((x - y) ** 2 for x, y in zip(a, b))
+
+
