@@ -15,3 +15,8 @@ def squared_distance(a: Sequence[float], b: Sequence[float]) -> float:
     return sum((x - y) ** 2 for x, y in zip(a, b))
 
 
+def _centroid(points: list[list[float]]) -> list[float]:
+    width = len(points[0])
+    return [sum(point[j] for point in points) / len(points) for j in range(width)]
+
+
