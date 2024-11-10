@@ -230,3 +230,24 @@ class KMeans:
         return f"KMeans(n_clusters={self.n_clusters}, {state})"
 
 
+def elbow(
+    X: Sequence[Sequence[float]],
+    k_range: Sequence[int],
+    **kwargs,
+) -> list[tuple[int, float]]:
+    """Fit one model per ``k`` in ``k_range`` and return ``(k, inertia)`` pairs.
+
+    Extra keyword arguments are forwarded to :class:`KMeans`.  The result is
+    ready to plot: the "elbow" is the ``k`` after which inertia stops dropping
+    quickly.
+    """
+    ks = list(k_range)
+    if not ks:
+        raise ValueError("k_range must contain at least one value")
+    if any(k < 1 for k in ks):
+        raise ValueError("every k must be at least 1")
+    results: list[tuple[int, float]] = []
+    for k in ks:
+        model = KMeans(n_clusters=k, **kwargs).fit(X)
+        results.append((k, model.inertia_))
+    return results
