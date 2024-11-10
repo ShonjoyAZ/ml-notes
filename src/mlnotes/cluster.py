@@ -20,3 +20,53 @@ def _centroid(points: list[list[float]]) -> list[float]:
     return [sum(point[j] for point in points) / len(points) for j in range(width)]
 
 
+def kmeans_plus_plus(
+    X: Sequence[Sequence[float]],
+    k: int,
+    rng: random.Random | None = None,
+) -> list[list[float]]:
+    """Pick ``k`` initial centroids with the k-means++ rule.
+
+    The first centre is sampled uniformly; every following centre is sampled
+    with probability proportional to its squared distance from the closest
+    centre chosen so far.  Passing a seeded ``random.Random`` makes the result
+    reproducible.
+    """
+    points = [list(map(float, row)) for row in X]
+    if not points:
+        raise ValueError("X must contain at least one row")
+    if not 1 <= k <= len(points):
+        raise ValueError(f"k must be between 1 and {len(points)}, got {k}")
+    generator = rng or random.Random(0)
+    width = len(points[0])
+    if any(len(point) != width for point in points):
+        raise ValueError("X must not be ragged")
+
+    centroids = [points[generator.randrange(len(points))][:]]
+    while len(centroids) < k:
+        distances = [
+            min(squared_distance(point, centre) for centre in centroids)
+            for point in points
+        ]
+        total = sum(distances)
+        if total <= 0.0:
+            # All points coincide with chosen centres: fill deterministically.
+            for point in points:
+                if point not in centroids:
+                    centroids.append(point[:])
+                    break
+            else:
+                centroids.append(points[0][:])
+            continue
+        threshold = generator.random() * total
+        running = 0.0
+        chosen = points[-1]
+        for point, distance in zip(points, distances):
+            running += distance
+            if running >= threshold:
+                chosen = point
+                break
+        centroids.append(chosen[:])
+    return centroids
+
+
