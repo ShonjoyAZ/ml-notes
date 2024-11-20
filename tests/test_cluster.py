@@ -21,3 +21,13 @@ BLOBS = [
 ]
 
 
+class TestDistances(unittest.TestCase):
+    def test_squared_distance(self):
+        self.assertEqual(squared_distance([0.0, 0.0], [3.0, 4.0]), 25.0)
+        self.assertEqual(squared_distance([1.0, 1.0], [1.0, 1.0]), 0.0)
+
+    def test_dimension_mismatch_raises(self):
+        with self.assertRaises(ValueError):
+            squared_distance([0.0], [1.0, 2.0])
+
+
