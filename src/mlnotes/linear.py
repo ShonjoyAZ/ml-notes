@@ -47,3 +47,44 @@ def as_vector(y: Sequence[float]) -> Vector:
     return values
 
 
+def solve_linear_system(matrix: Sequence[Sequence[float]], vector: Sequence[float]) -> Vector:
+    """Solve ``A x = b`` by Gaussian elimination with partial pivoting.
+
+    Raises ``ValueError`` when the system is singular (or numerically
+    indistinguishable from singular).
+    """
+    size = len(matrix)
+    if size == 0:
+        raise ValueError("matrix must not be empty")
+    if len(vector) != size:
+        raise ValueError("matrix and vector sizes differ")
+    augmented: Matrix = []
+    for row, value in zip(matrix, vector):
+        if len(row) != size:
+            raise ValueError("matrix must be square")
+        augmented.append([float(cell) for cell in row] + [float(value)])
+
+    for column in range(size):
+        pivot_row = max(range(column, size), key=lambda r: abs(augmented[r][column]))
+        pivot = augmented[pivot_row][column]
+        if abs(pivot) < 1e-12:
+            raise ValueError("matrix is singular or numerically unstable")
+        if pivot_row != column:
+            augmented[column], augmented[pivot_row] = augmented[pivot_row], augmented[column]
+        pivot = augmented[column][column]
+        for row in range(column + 1, size):
+            factor = augmented[row][column] / pivot
+            if factor == 0.0:
+                continue
+            for col in range(column, size + 1):
+                augmented[row][col] -= factor * augmented[column][col]
+
+    solution = [0.0] * size
+    for row in range(size - 1, -1, -1):
+        total = augmented[row][size]
+        for col in range(row + 1, size):
+            total -= augmented[row][col] * solution[col]
+        solution[row] = total / augmented[row][row]
+    return solution
+
+
