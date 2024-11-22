@@ -23,3 +23,19 @@ Matrix = list[list[float]]
 Vector = list[float]
 
 
+def as_matrix(X: Sequence[Sequence[float]]) -> Matrix:
+    """Validate ``X`` and copy it into ``list[list[float]]``."""
+    rows = [list(row) for row in X]
+    if not rows:
+        raise ValueError("X must contain at least one row")
+    width = len(rows[0])
+    if width == 0:
+        raise ValueError("X rows must contain at least one feature")
+    for index, row in enumerate(rows):
+        if len(row) != width:
+            raise ValueError(
+                f"ragged X: row 0 has {width} features, row {index} has {len(row)}"
+            )
+    return [[float(value) for value in row] for row in rows]
+
+
