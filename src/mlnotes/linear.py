@@ -88,3 +88,10 @@ def solve_linear_system(matrix: Sequence[Sequence[float]], vector: Sequence[floa
     return solution
 
 
+def _design_matrix(X: Sequence[Sequence[float]], fit_intercept: bool) -> Matrix:
+    rows = as_matrix(X)
+    if fit_intercept:
+        return [[1.0, *row] for row in rows]
+    return rows
+
+
