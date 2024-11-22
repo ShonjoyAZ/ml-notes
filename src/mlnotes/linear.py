@@ -39,3 +39,11 @@ def as_matrix(X: Sequence[Sequence[float]]) -> Matrix:
     return [[float(value) for value in row] for row in rows]
 
 
+def as_vector(y: Sequence[float]) -> Vector:
+    """Validate ``y`` as a non-empty one dimensional sequence of floats."""
+    values = [float(value) for value in y]
+    if not values:
+        raise ValueError("y must contain at least one value")
+    return values
+
+
