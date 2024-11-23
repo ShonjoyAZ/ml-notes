@@ -95,3 +95,16 @@ def _design_matrix(X: Sequence[Sequence[float]], fit_intercept: bool) -> Matrix:
     return rows
 
 
+def _matmul_transpose(design: Matrix, targets: Vector) -> tuple[Matrix, Vector]:
+    """Return ``(X^T X, X^T y)`` for the normal equations."""
+    width = len(design[0])
+    gram: Matrix = [[0.0] * width for _ in range(width)]
+    moment: Vector = [0.0] * width
+    for row, target in zip(design, targets):
+        for i in range(width):
+            moment[i] += row[i] * target
+            for j in range(width):
+                gram[i][j] += row[i] * row[j]
+    return gram, moment
+
+
