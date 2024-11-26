@@ -108,3 +108,140 @@ def _matmul_transpose(design: Matrix, targets: Vector) -> tuple[Matrix, Vector]:
     return gram, moment
 
 
+class LinearRegression:
+    """Least squares linear regression.
+
+    Parameters
+    ----------
+    method:
+        ``"normal_equation"`` (default) or ``"gd"``.
+    fit_intercept:
+        Prepend a constant feature so the model can learn a bias term.
+    learning_rate, n_iters, tol:
+        Only used when ``method="gd"``.  Training stops early once the change
+        in mean squared error drops below ``tol``.
+
+    Attributes
+    ----------
+    coef_:
+        One weight per input feature.
+    intercept_:
+        Learned bias (``0.0`` when ``fit_intercept=False``).
+    loss_history_:
+        Mean squared error after every gradient descent step.
+    n_iter_:
+        Number of gradient descent steps actually taken.
+    """
+
+    def __init__(
+        self,
+        method: str = "normal_equation",
+        fit_intercept: bool = True,
+        learning_rate: float = 0.05,
+        n_iters: int = 2000,
+        tol: float = 1e-12,
+    ) -> None:
+        if method not in ("normal_equation", "gd"):
+            raise ValueError("method must be 'normal_equation' or 'gd'")
+        if learning_rate <= 0:
+            raise ValueError("learning_rate must be positive")
+        if n_iters < 1:
+            raise ValueError("n_iters must be at least 1")
+        self.method = method
+        self.fit_intercept = fit_intercept
+        self.learning_rate = learning_rate
+        self.n_iters = n_iters
+        self.tol = tol
+        self.coef_: Vector = []
+        self.intercept_: float = 0.0
+        self.loss_history_: Vector = []
+        self.n_iter_: int = 0
+
+    # -- helpers ---------------------------------------------------------
+    def _fit_bias(self, coef: Vector) -> None:
+        if self.fit_intercept:
+            self.intercept_ = coef[0]
+            self.coef_ = coef[1:]
+        else:
+            self.intercept_ = 0.0
+            self.coef_ = list(coef)
+
+    def _fit_normal_equation(self, X: Sequence[Sequence[float]], y: Sequence[float]) -> None:
+        design = _design_matrix(X, self.fit_intercept)
+        targets = as_vector(y)
+        if len(design) != len(targets):
+            raise ValueError("X and y must have the same number of rows")
+        gram, moment = _matmul_transpose(design, targets)
+        self._fit_bias(solve_linear_system(gram, moment))
+
+    def _fit_gradient_descent(self, X: Sequence[Sequence[float]], y: Sequence[float]) -> None:
+        design = _design_matrix(X, self.fit_intercept)
+        targets = as_vector(y)
+        if len(design) != len(targets):
+            raise ValueError("X and y must have the same number of rows")
+        n_samples, width = len(design), len(design[0])
+        weights = [0.0] * width
+        history: Vector = []
+        previous = float("inf")
+        iterations = 0
+        for step in range(self.n_iters):
+            errors = [
+                sum(d * w for d, w in zip(row, weights)) - target
+                for row, target in zip(design, targets)
+            ]
+            loss = sum(error * error for error in errors) / n_samples
+            history.append(loss)
+            gradient = [
+                2 * sum(error * row[j] for error, row in zip(errors, design)) / n_samples
+                for j in range(width)
+            ]
+            weights = [w - self.learning_rate * g for w, g in zip(weights, gradient)]
+            iterations = step + 1
+            if abs(previous - loss) < self.tol:
+                break
+            previous = loss
+        self.n_iter_ = iterations
+        self.loss_history_ = history
+        self._fit_bias(weights)
+
+    # -- public API ------------------------------------------------------
+    def fit(self, X: Sequence[Sequence[float]], y: Sequence[float]) -> "LinearRegression":
+        """Fit the model and return ``self``."""
+        if self.method == "normal_equation":
+            self.loss_history_ = []
+            self.n_iter_ = 0
+            self._fit_normal_equation(X, y)
+        else:
+            self._fit_gradient_descent(X, y)
+        return self
+
+    def predict(self, X: Sequence[Sequence[float]]) -> Vector:
+        """Predict a target for every row of ``X``."""
+        if not self.coef_:
+            raise ValueError("model is not fitted yet, call fit() first")
+        rows = as_matrix(X)
+        if len(rows[0]) != len(self.coef_):
+            raise ValueError(
+                f"expected {len(self.coef_)} features, got {len(rows[0])}"
+            )
+        return [
+            self.intercept_ + sum(value * weight for value, weight in zip(row, self.coef_))
+            for row in rows
+        ]
+
+    def score(self, X: Sequence[Sequence[float]], y: Sequence[float]) -> float:
+        """R² of the predictions for ``X`` against ``y``."""
+        return r2_metric(as_vector(y), self.predict(X))
+
+    # Explicit spelling of :meth:`score`, handy when the R² value appears in
+    # a results table and you want the name to say so.
+    def r2(self, X: Sequence[Sequence[float]], y: Sequence[float]) -> float:
+        """Alias of :meth:`score` returning the coefficient of determination."""
+        return self.score(X, y)
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return (
+            f"LinearRegression(method={self.method!r}, "
+            f"fit_intercept={self.fit_intercept}, coef_={self.coef_!r}, "
+            f"intercept_={self.intercept_!r})"
+        )
