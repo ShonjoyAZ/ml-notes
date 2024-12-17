@@ -115,3 +115,5 @@ class TestSolveLinearSystem(unittest.TestCase):
             solve_linear_system([[1.0, 2.0], [3.0]], [1.0, 2.0])
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
