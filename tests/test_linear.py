@@ -91,3 +91,27 @@ class TestLinearRegression(unittest.TestCase):
             LinearRegression(n_iters=0)
 
 
+class TestSolveLinearSystem(unittest.TestCase):
+    def test_solves_two_by_two(self):
+        solution = solve_linear_system([[2.0, 1.0], [1.0, 3.0]], [5.0, 10.0])
+        self.assertAlmostEqual(solution[0], 1.0, places=12)
+        self.assertAlmostEqual(solution[1], 3.0, places=12)
+
+    def test_handles_row_swap(self):
+        solution = solve_linear_system([[0.0, 1.0], [1.0, 0.0]], [4.0, 3.0])
+        self.assertAlmostEqual(solution[0], 3.0, places=12)
+        self.assertAlmostEqual(solution[1], 4.0, places=12)
+
+    def test_singular_matrix_raises(self):
+        with self.assertRaises(ValueError):
+            solve_linear_system([[1.0, 2.0], [2.0, 4.0]], [1.0, 2.0])
+
+    def test_shape_validation(self):
+        with self.assertRaises(ValueError):
+            solve_linear_system([], [])
+        with self.assertRaises(ValueError):
+            solve_linear_system([[1.0, 2.0]], [1.0])
+        with self.assertRaises(ValueError):
+            solve_linear_system([[1.0, 2.0], [3.0]], [1.0, 2.0])
+
+
