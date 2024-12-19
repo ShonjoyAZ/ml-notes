@@ -14,3 +14,15 @@ __all__ = ["LogisticRegression", "sigmoid", "log_loss", "EPSILON"]
 EPSILON = 1e-12
 
 
+def sigmoid(z: float) -> float:
+    """Numerically stable logistic function.
+
+    >>> round(sigmoid(0.0), 4)
+    0.5
+    """
+    if z >= 0:
+        return 1.0 / (1.0 + math.exp(-z))
+    exp_z = math.exp(z)
+    return exp_z / (1.0 + exp_z)
+
+
