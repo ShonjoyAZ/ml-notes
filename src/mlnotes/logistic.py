@@ -26,3 +26,19 @@ def sigmoid(z: float) -> float:
     return exp_z / (1.0 + exp_z)
 
 
+def log_loss(y_true: Sequence[float], y_proba: Sequence[float]) -> float:
+    """Mean binary cross-entropy for probabilities of the positive class."""
+    if len(y_true) != len(y_proba):
+        raise ValueError(
+            f"length mismatch: y_true has {len(y_true)} values, "
+            f"y_proba has {len(y_proba)}"
+        )
+    if not len(y_true):
+        raise ValueError("cannot compute a metric over zero samples")
+    total = 0.0
+    for target, probability in zip(y_true, y_proba):
+        clipped = min(max(float(probability), EPSILON), 1.0 - EPSILON)
+        total -= target * math.log(clipped) + (1 - target) * math.log(1.0 - clipped)
+    return total / len(y_true)
+
+
