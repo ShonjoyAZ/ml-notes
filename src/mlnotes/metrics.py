@@ -25,3 +25,14 @@ __all__ = [
 ]
 
 
+def _check_paired(y_true: Sequence[float], y_pred: Sequence[float]) -> None:
+    """Raise ``ValueError`` when the two sequences cannot be paired up."""
+    if len(y_true) != len(y_pred):
+        raise ValueError(
+            f"length mismatch: y_true has {len(y_true)} values, "
+            f"y_pred has {len(y_pred)}"
+        )
+    if len(y_true) == 0:
+        raise ValueError("cannot compute a metric over zero samples")
+
+
