@@ -36,3 +36,13 @@ def _check_paired(y_true: Sequence[float], y_pred: Sequence[float]) -> None:
         raise ValueError("cannot compute a metric over zero samples")
 
 
+def _labels(y_true: Sequence, y_pred: Sequence, labels: Sequence | None) -> list:
+    """Resolve the label order used by the confusion matrix."""
+    resolved = list(labels) if labels is not None else sorted(set(y_true) | set(y_pred))
+    if not resolved:
+        raise ValueError("no labels to evaluate")
+    if len(set(resolved)) != len(resolved):
+        raise ValueError("labels must not contain duplicates")
+    return resolved
+
+
