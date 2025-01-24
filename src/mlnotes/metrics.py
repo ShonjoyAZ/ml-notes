@@ -46,3 +46,14 @@ def _labels(y_true: Sequence, y_pred: Sequence, labels: Sequence | None) -> list
     return resolved
 
 
+def accuracy(y_true: Sequence, y_pred: Sequence) -> float:
+    """Fraction of predictions that exactly match the reference label.
+
+    >>> accuracy([1, 0, 1, 1], [1, 0, 0, 1])
+    0.75
+    """
+    _check_paired(y_true, y_pred)
+    hits = sum(1 for truth, pred in zip(y_true, y_pred) if truth == pred)
+    return hits / len(y_true)
+
+
