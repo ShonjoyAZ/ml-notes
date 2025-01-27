@@ -136,3 +136,15 @@ def precision(
     return tp / (tp + fp) if tp + fp else zero_division
 
 
+def recall(
+    y_true: Sequence,
+    y_pred: Sequence,
+    positive=1,
+    labels: Sequence | None = None,
+    zero_division: float = 0.0,
+) -> float:
+    """``tp / (tp + fn)``: how much of the positive class was found."""
+    tp, _, fn, _ = _binary_counts(y_true, y_pred, positive, labels)
+    return tp / (tp + fn) if tp + fn else zero_division
+
+
