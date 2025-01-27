@@ -124,3 +124,15 @@ def _binary_counts(
     return tp, fp, fn, tn
 
 
+def precision(
+    y_true: Sequence,
+    y_pred: Sequence,
+    positive=1,
+    labels: Sequence | None = None,
+    zero_division: float = 0.0,
+) -> float:
+    """``tp / (tp + fp)``: how often a positive prediction is correct."""
+    tp, fp, _, _ = _binary_counts(y_true, y_pred, positive, labels)
+    return tp / (tp + fp) if tp + fp else zero_division
+
+
