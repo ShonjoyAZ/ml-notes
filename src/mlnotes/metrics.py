@@ -85,3 +85,42 @@ def confusion_matrix(
     return matrix
 
 
+def _binary_counts(
+    y_true: Sequence,
+    y_pred: Sequence,
+    positive,
+    labels: Sequence | None,
+) -> tuple[int, int, int, int]:
+    """Return ``(tp, fp, fn, tn)`` for a binary problem.
+
+    ``positive`` must actually occur in the data, or be declared through
+    ``labels=[positive, other]``; otherwise the metric would silently mean
+    nothing -- a typo in ``positive=`` should never pass unnoticed.
+    """
+    if labels is not None and len(labels) != 2:
+        raise ValueError("labels must hold exactly two entries for a binary metric")
+    observed = set(y_true) | set(y_pred)
+    if positive not in observed and (labels is None or positive not in labels):
+        raise ValueError(
+            f"positive label {positive!r} never appears in y_true/y_pred; "
+            "pass labels=[..., ...] to declare the two classes explicitly"
+        )
+    others = observed - {positive}
+    if len(others) > 1:
+        raise ValueError(
+            "binary metrics need at most two distinct labels, "
+            f"found {sorted(observed)!r}"
+        )
+    tp = fp = fn = 0
+    for truth, pred in zip(y_true, y_pred):
+        if pred == positive:
+            if truth == positive:
+                tp += 1
+            else:
+                fp += 1
+        elif truth == positive:
+            fn += 1
+    tn = len(y_true) - tp - fp - fn
+    return tp, fp, fn, tn
+
+
