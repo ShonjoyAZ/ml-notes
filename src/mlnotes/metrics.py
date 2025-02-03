@@ -148,3 +148,16 @@ def recall(
     return tp / (tp + fn) if tp + fn else zero_division
 
 
+def f1(
+    y_true: Sequence,
+    y_pred: Sequence,
+    positive=1,
+    labels: Sequence | None = None,
+    zero_division: float = 0.0,
+) -> float:
+    """Harmonic mean of precision and recall (0.0 when both are zero)."""
+    p = precision(y_true, y_pred, positive, labels, zero_division)
+    r = recall(y_true, y_pred, positive, labels, zero_division)
+    return 2 * p * r / (p + r) if p + r else zero_division
+
+
