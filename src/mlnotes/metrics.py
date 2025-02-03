@@ -161,3 +161,41 @@ def f1(
     return 2 * p * r / (p + r) if p + r else zero_division
 
 
+def roc_auc(y_true: Sequence, y_score: Sequence[float]) -> float:
+    """Area under the ROC curve via the rank (Mann-Whitney U) formulation.
+
+    ``y_true`` must contain exactly two distinct labels; the larger of the two
+    (e.g. ``1`` versus ``0``, or ``True`` versus ``False``) is treated as the
+    positive class.  Tied scores receive their average rank, which yields the
+    trapezoidal ROC area without materialising the curve.
+    """
+    _check_paired(y_true, y_score)
+    classes = sorted(set(y_true))
+    if len(classes) != 2:
+        raise ValueError(f"roc_auc needs exactly two classes, found {len(classes)}")
+    negative, positive = classes[0], classes[1]
+
+    ranked = sorted(
+        ((float(score), label) for score, label in zip(y_score, y_true)),
+        key=lambda pair: pair[0],
+    )
+    # Average ranks for ties so the statistic stays unbiased.
+    ranks = [0.0] * len(ranked)
+    position = 0
+    while position < len(ranked):
+        end = position
+        while end + 1 < len(ranked) and ranked[end + 1][0] == ranked[position][0]:
+            end += 1
+        average_rank = (position + end) / 2 + 1
+        for index in range(position, end + 1):
+            ranks[index] = average_rank
+        position = end + 1
+
+    positives = sum(1 for label in y_true if label == positive)
+    negatives = len(y_true) - positives
+    rank_sum = sum(
+        rank for rank, (_, label) in zip(ranks, ranked) if label == positive
+    )
+    return (rank_sum - positives * (positives + 1) / 2) / (positives * negatives)
+
+
