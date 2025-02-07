@@ -199,3 +199,9 @@ def roc_auc(y_true: Sequence, y_score: Sequence[float]) -> float:
     return (rank_sum - positives * (positives + 1) / 2) / (positives * negatives)
 
 
+def mse(y_true: Sequence[float], y_pred: Sequence[float]) -> float:
+    """Mean squared error."""
+    _check_paired(y_true, y_pred)
+    return sum((t - p) ** 2 for t, p in zip(y_true, y_pred)) / len(y_true)
+
+
