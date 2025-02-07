@@ -205,3 +205,8 @@ def mse(y_true: Sequence[float], y_pred: Sequence[float]) -> float:
     return sum((t - p) ** 2 for t, p in zip(y_true, y_pred)) / len(y_true)
 
 
+def rmse(y_true: Sequence[float], y_pred: Sequence[float]) -> float:
+    """Root mean squared error, in the units of the target."""
+    return mse(y_true, y_pred) ** 0.5
+
+
