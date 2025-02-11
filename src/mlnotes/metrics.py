@@ -216,3 +216,20 @@ def mae(y_true: Sequence[float], y_pred: Sequence[float]) -> float:
     return sum(abs(t - p) for t, p in zip(y_true, y_pred)) / len(y_true)
 
 
+def r2(y_true: Sequence[float], y_pred: Sequence[float]) -> float:
+    """Coefficient of determination ``1 - SS_res / SS_tot``.
+
+    Returns ``1.0`` for a perfect fit.  If the target is constant, ``SS_tot``
+    is zero and the value is ``1.0`` when the fit is exact, else ``0.0``.
+    """
+    _check_paired(y_true, y_pred)
+    mean = sum(y_true) / len(y_true)
+    ss_res = sum((t - p) ** 2 for t, p in zip(y_true, y_pred))
+    ss_tot = sum((t - mean) ** 2 for t in y_true)
+    if ss_tot == 0:
+        return 1.0 if ss_res == 0 else 0.0
+    return 1 - ss_res / ss_tot
+
+
+#: Familiar alias used by scikit-learn; identical call signature.
+r2_score = r2
