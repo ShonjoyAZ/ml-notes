@@ -210,3 +210,9 @@ def rmse(y_true: Sequence[float], y_pred: Sequence[float]) -> float:
     return mse(y_true, y_pred) ** 0.5
 
 
+def mae(y_true: Sequence[float], y_pred: Sequence[float]) -> float:
+    """Mean absolute error."""
+    _check_paired(y_true, y_pred)
+    return sum(abs(t - p) for t, p in zip(y_true, y_pred)) / len(y_true)
+
+
