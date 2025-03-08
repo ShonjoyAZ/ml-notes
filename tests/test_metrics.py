@@ -91,3 +91,31 @@ class TestClassificationMetrics(unittest.TestCase):
             confusion_matrix([1, 0], [1, 0], labels=[1, 1])
 
 
+class TestRegressionMetrics(unittest.TestCase):
+    def setUp(self) -> None:
+        self.y_true = [3.0, -0.5, 2.0, 7.0]
+        self.y_pred = [2.5, 0.0, 2.0, 8.0]
+
+    def test_mse_rmse_mae(self):
+        self.assertAlmostEqual(mse(self.y_true, self.y_pred), 0.375)
+        self.assertAlmostEqual(rmse(self.y_true, self.y_pred), 0.6123724356957945)
+        self.assertAlmostEqual(mae(self.y_true, self.y_pred), 0.5)
+
+    def test_r2_reference_value(self):
+        self.assertAlmostEqual(r2(self.y_true, self.y_pred), 0.9486081370449679)
+        self.assertIs(r2_score, r2)
+
+    def test_r2_perfect_fit_is_one(self):
+        self.assertEqual(r2([1.0, 2.0, 3.0], [1.0, 2.0, 3.0]), 1.0)
+
+    def test_r2_constant_target(self):
+        self.assertEqual(r2([4.0, 4.0], [4.0, 4.0]), 1.0)
+        self.assertEqual(r2([4.0, 4.0], [4.0, 5.0]), 0.0)
+
+    def test_regression_input_validation(self):
+        with self.assertRaises(ValueError):
+            mse([1.0, 2.0], [1.0])
+        with self.assertRaises(ValueError):
+            mae([], [])
+
+
