@@ -17,3 +17,7 @@ __all__ = [
 ]
 
 
+def _column_count(rows: list[list[float]]) -> int:
+    return len(rows[0])
+
+
