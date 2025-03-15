@@ -175,3 +175,45 @@ def _resolve_test_size(test_size: float | int, n_samples: int) -> int:
     return count
 
 
+def train_test_split(
+    X: Sequence[Sequence],
+    y: Sequence,
+    test_size: float | int = 0.25,
+    random_state: int | None = None,
+    shuffle: bool = True,
+) -> tuple[list, list, list, list]:
+    """Split ``X`` and ``y`` into train/test parts.
+
+    Returns ``(X_train, X_test, y_train, y_test)`` as fresh lists, so mutating
+    one side never leaks into the other.  ``random_state`` seeds a private
+    ``random.Random`` instance, which keeps results reproducible without
+    touching the global RNG.
+
+    Test rows are taken from the front of the shuffled index list, matching
+    scikit-learn's convention: with ``shuffle=False`` the last rows are the
+    training rows and the first ``test_size`` rows are the test set.
+    """
+    rows = [list(row) for row in X]
+    targets = list(y)
+    if len(rows) != len(targets):
+        raise ValueError(
+            f"length mismatch: X has {len(rows)} rows, y has {len(targets)} values"
+        )
+    if not rows:
+        raise ValueError("cannot split an empty dataset")
+    n_samples = len(rows)
+    count = _resolve_test_size(test_size, n_samples)
+
+    indices = list(range(n_samples))
+    if shuffle:
+        random.Random(random_state).shuffle(indices)
+    test_indices = indices[:count]
+    train_indices = indices[count:]
+
+    X_train = [rows[i] for i in train_indices]
+    X_test = [rows[i] for i in test_indices]
+    y_train = [targets[i] for i in train_indices]
+    y_test = [targets[i] for i in test_indices]
+    return X_train, X_test, y_train, y_test
+
+
