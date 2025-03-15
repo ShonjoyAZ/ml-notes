@@ -84,3 +84,77 @@ class StandardScaler:
         ]
 
 
+class MinMaxScaler:
+    """Scale every feature into ``[feature_range[0], feature_range[1]]``."""
+
+    def __init__(self, feature_range: tuple[float, float] = (0.0, 1.0)) -> None:
+        low, high = feature_range
+        if high <= low:
+            raise ValueError("feature_range must be (low, high) with high > low")
+        self.feature_range = (float(low), float(high))
+        self.data_min_: list[float] = []
+        self.data_max_: list[float] = []
+
+    def fit(self, X: Sequence[Sequence[float]]) -> "MinMaxScaler":
+        """Learn the per-feature minimum and maximum."""
+        rows = as_matrix(X)
+        columns = _columns(rows)
+        self.data_min_ = [min(column) for column in columns]
+        self.data_max_ = [max(column) for column in columns]
+        return self
+
+    def _span(self) -> list[float]:
+        low, high = self.feature_range
+        return [
+            (high - low) / (largest - smallest) if largest > smallest else 1.0
+            for smallest, largest in zip(self.data_min_, self.data_max_)
+        ]
+
+    def transform(self, X: Sequence[Sequence[float]]) -> list[list[float]]:
+        """Apply the learned min/max mapping."""
+        if not self.data_min_:
+            raise ValueError("scaler is not fitted yet, call fit() first")
+        rows = as_matrix(X)
+        if _column_count(rows) != len(self.data_min_):
+            raise ValueError(
+                f"expected {len(self.data_min_)} features, got {_column_count(rows)}"
+            )
+        low = self.feature_range[0]
+        spans = self._span()
+        result = []
+        for row in rows:
+            scaled = []
+            for value, smallest, largest, span in zip(
+                row, self.data_min_, self.data_max_, spans
+            ):
+                if largest == smallest:
+                    scaled.append(low)
+                else:
+                    scaled.append(low + (value - smallest) * span)
+            result.append(scaled)
+        return result
+
+    def fit_transform(self, X: Sequence[Sequence[float]]) -> list[list[float]]:
+        """Fit on ``X`` and return the transformed copy."""
+        return self.fit(X).transform(X)
+
+    def inverse_transform(self, X: Sequence[Sequence[float]]) -> list[list[float]]:
+        """Map scaled rows back to the original units."""
+        if not self.data_min_:
+            raise ValueError("scaler is not fitted yet, call fit() first")
+        rows = as_matrix(X)
+        if _column_count(rows) != len(self.data_min_):
+            raise ValueError(
+                f"expected {len(self.data_min_)} features, got {_column_count(rows)}"
+            )
+        low = self.feature_range[0]
+        spans = self._span()
+        return [
+            [
+                smallest + (value - low) / span
+                for value, smallest, span in zip(row, self.data_min_, spans)
+            ]
+            for row in rows
+        ]
+
+
