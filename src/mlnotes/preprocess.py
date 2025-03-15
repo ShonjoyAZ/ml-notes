@@ -158,3 +158,20 @@ class MinMaxScaler:
         ]
 
 
+def _resolve_test_size(test_size: float | int, n_samples: int) -> int:
+    if isinstance(test_size, float):
+        if not 0.0 < test_size < 1.0:
+            raise ValueError("float test_size must lie strictly between 0 and 1")
+        count = math.ceil(test_size * n_samples)
+    elif isinstance(test_size, int):
+        count = test_size
+    else:
+        raise TypeError("test_size must be a float fraction or an int count")
+    if count <= 0 or count >= n_samples:
+        raise ValueError(
+            f"test_size {test_size!r} leaves nothing for train or test "
+            f"with {n_samples} samples"
+        )
+    return count
+
+
