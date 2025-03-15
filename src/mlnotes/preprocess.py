@@ -27,3 +27,60 @@ def _columns(rows: list[list[float]]) -> list[list[float]]:
     return [[row[j] for row in rows] for j in range(width)]
 
 
+class StandardScaler:
+    """Centre to zero mean and scale to unit variance.
+
+    Uses the population standard deviation (``ddof=0``), matching the usual
+    "z-score everything" recipe.  Constant features are left unscaled with a
+    divisor of ``1.0`` so they become all zeros instead of raising.
+    """
+
+    def __init__(self) -> None:
+        self.mean_: list[float] = []
+        self.scale_: list[float] = []
+
+    def fit(self, X: Sequence[Sequence[float]]) -> "StandardScaler":
+        """Learn the per-feature mean and standard deviation."""
+        rows = as_matrix(X)
+        columns = _columns(rows)
+        self.mean_ = [sum(column) / len(column) for column in columns]
+        self.scale_ = []
+        for column, mean in zip(columns, self.mean_):
+            variance = sum((value - mean) ** 2 for value in column) / len(column)
+            deviation = math.sqrt(variance)
+            self.scale_.append(deviation if deviation > 0 else 1.0)
+        return self
+
+    def transform(self, X: Sequence[Sequence[float]]) -> list[list[float]]:
+        """Apply the learned scaling."""
+        if not self.mean_:
+            raise ValueError("scaler is not fitted yet, call fit() first")
+        rows = as_matrix(X)
+        if _column_count(rows) != len(self.mean_):
+            raise ValueError(
+                f"expected {len(self.mean_)} features, got {_column_count(rows)}"
+            )
+        return [
+            [(value - mean) / scale for value, mean, scale in zip(row, self.mean_, self.scale_)]
+            for row in rows
+        ]
+
+    def fit_transform(self, X: Sequence[Sequence[float]]) -> list[list[float]]:
+        """Fit on ``X`` and return the transformed copy."""
+        return self.fit(X).transform(X)
+
+    def inverse_transform(self, X: Sequence[Sequence[float]]) -> list[list[float]]:
+        """Map scaled rows back to the original units."""
+        if not self.mean_:
+            raise ValueError("scaler is not fitted yet, call fit() first")
+        rows = as_matrix(X)
+        if _column_count(rows) != len(self.mean_):
+            raise ValueError(
+                f"expected {len(self.mean_)} features, got {_column_count(rows)}"
+            )
+        return [
+            [value * scale + mean for value, mean, scale in zip(row, self.mean_, self.scale_)]
+            for row in rows
+        ]
+
+
