@@ -21,3 +21,9 @@ def _column_count(rows: list[list[float]]) -> int:
     return len(rows[0])
 
 
+def _columns(rows: list[list[float]]) -> list[list[float]]:
+    """Transpose rows into per-feature columns."""
+    width = _column_count(rows)
+    return [[row[j] for row in rows] for j in range(width)]
+
+
