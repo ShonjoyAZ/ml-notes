@@ -217,3 +217,33 @@ def train_test_split(
     return X_train, X_test, y_train, y_test
 
 
+def one_hot(
+    values: Sequence,
+    categories: Sequence | None = None,
+) -> tuple[list[list[int]], list]:
+    """One-hot encode a single column of categories.
+
+    Returns ``(encoded_rows, categories)``.  When ``categories`` is omitted the
+    sorted set of observed values is used, and the returned list tells you the
+    column order.  Unseen values raise ``ValueError`` instead of silently
+    producing an all-zero row that would hide a data bug.
+    """
+    raw = list(values)
+    if not raw:
+        raise ValueError("values must contain at least one entry")
+    order = list(categories) if categories is not None else sorted(set(raw))
+    if not order:
+        raise ValueError("categories must not be empty")
+    if len(set(order)) != len(order):
+        raise ValueError("categories must not contain duplicates")
+    index = {category: position for position, category in enumerate(order)}
+    encoded: list[list[int]] = []
+    for value in raw:
+        if value not in index:
+            raise ValueError(f"value {value!r} is not in categories {order!r}")
+        row = [0] * len(order)
+        row[index[value]] = 1
+        encoded.append(row)
+    return encoded, order
+
+
