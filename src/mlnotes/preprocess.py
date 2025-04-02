@@ -247,3 +247,43 @@ def one_hot(
     return encoded, order
 
 
+def impute_mean(
+    X: Sequence[Sequence[float | None]],
+    missing: object = None,
+) -> list[list[float]]:
+    """Replace missing entries with the feature's mean.
+
+    ``missing`` marks the sentinel (``None`` by default); anything that
+    compares equal to it is treated as absent.  A column that is entirely
+    missing is filled with ``0.0`` so downstream maths keeps working.
+    """
+    rows = [list(row) for row in X]
+    if not rows:
+        raise ValueError("X must contain at least one row")
+    width = len(rows[0])
+    if width == 0:
+        raise ValueError("X rows must contain at least one feature")
+    for index, row in enumerate(rows):
+        if len(row) != width:
+            raise ValueError(
+                f"ragged X: row 0 has {width} features, row {index} has {len(row)}"
+            )
+
+    means: list[float] = []
+    for j in range(width):
+        present = [
+            float(row[j])
+            for row in rows
+            if row[j] is not missing and row[j] != missing
+        ]
+        means.append(sum(present) / len(present) if present else 0.0)
+
+    filled: list[list[float]] = []
+    for row in rows:
+        filled.append(
+            [
+                means[j] if (value is missing or value == missing) else float(value)
+                for j, value in enumerate(row)
+            ]
+        )
+    return filled
