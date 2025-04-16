@@ -92,3 +92,62 @@ class TestMinMaxScaler(unittest.TestCase):
             MinMaxScaler().transform(GRID)
 
 
+class TestTrainTestSplit(unittest.TestCase):
+    def setUp(self) -> None:
+        self.X = [[float(i)] for i in range(10)]
+        self.y = list(range(10))
+
+    def test_split_sizes_for_fraction(self):
+        X_train, X_test, y_train, y_test = train_test_split(
+            self.X, self.y, test_size=0.3, random_state=0
+        )
+        self.assertEqual((len(X_train), len(X_test)), (7, 3))
+        self.assertEqual((len(y_train), len(y_test)), (7, 3))
+
+    def test_split_sizes_for_integer(self):
+        X_train, X_test, _, _ = train_test_split(self.X, self.y, test_size=4, random_state=0)
+        self.assertEqual((len(X_train), len(X_test)), (6, 4))
+
+    def test_rows_stay_paired_with_their_labels(self):
+        X_train, X_test, y_train, y_test = train_test_split(
+            self.X, self.y, test_size=3, random_state=42
+        )
+        for rows, labels in ((X_train, y_train), (X_test, y_test)):
+            for row, label in zip(rows, labels):
+                self.assertEqual(int(row[0]), label)
+
+    def test_split_is_a_partition(self):
+        _, _, y_train, y_test = train_test_split(self.X, self.y, test_size=0.3, random_state=7)
+        self.assertEqual(sorted(y_train + y_test), self.y)
+
+    def test_seed_makes_split_reproducible(self):
+        first = train_test_split(self.X, self.y, test_size=0.3, random_state=2024)
+        second = train_test_split(self.X, self.y, test_size=0.3, random_state=2024)
+        self.assertEqual(first, second)
+        different = train_test_split(self.X, self.y, test_size=0.3, random_state=2025)
+        self.assertNotEqual(first[3], different[3])
+
+    def test_shuffle_false_keeps_order_and_takes_test_rows_first(self):
+        # Same convention as scikit-learn: the test set is the leading slice.
+        X_train, X_test, y_train, y_test = train_test_split(
+            self.X, self.y, test_size=3, shuffle=False
+        )
+        self.assertEqual(y_test, [0, 1, 2])
+        self.assertEqual(y_train, [3, 4, 5, 6, 7, 8, 9])
+
+    def test_returned_lists_are_independent_copies(self):
+        X_train, X_test, _, _ = train_test_split(self.X, self.y, test_size=3, random_state=1)
+        X_train[0][0] = 99.0
+        self.assertNotIn(99.0, self.X[0])
+
+    def test_invalid_arguments_raise(self):
+        with self.assertRaises(ValueError):
+            train_test_split(self.X, self.y, test_size=1.0)
+        with self.assertRaises(ValueError):
+            train_test_split(self.X, self.y, test_size=10)
+        with self.assertRaises(TypeError):
+            train_test_split(self.X, self.y, test_size="half")
+        with self.assertRaises(ValueError):
+            train_test_split(self.X, self.y[:-1])
+
+
