@@ -151,3 +151,25 @@ class TestTrainTestSplit(unittest.TestCase):
             train_test_split(self.X, self.y[:-1])
 
 
+class TestOneHot(unittest.TestCase):
+    def test_encodes_with_sorted_categories(self):
+        rows, categories = one_hot(["b", "a", "b", "c"])
+        self.assertEqual(categories, ["a", "b", "c"])
+        self.assertEqual(rows, [[0, 1, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]])
+
+    def test_explicit_categories_control_columns(self):
+        rows, categories = one_hot([1, 2], categories=[2, 1, 3])
+        self.assertEqual(categories, [2, 1, 3])
+        self.assertEqual(rows, [[0, 1, 0], [1, 0, 0]])
+
+    def test_unknown_value_raises(self):
+        with self.assertRaises(ValueError):
+            one_hot(["a"], categories=["b"])
+
+    def test_empty_input_and_duplicate_categories_raise(self):
+        with self.assertRaises(ValueError):
+            one_hot([])
+        with self.assertRaises(ValueError):
+            one_hot(["a"], categories=["a", "a"])
+
+
