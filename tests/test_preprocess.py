@@ -173,3 +173,26 @@ class TestOneHot(unittest.TestCase):
             one_hot(["a"], categories=["a", "a"])
 
 
+class TestImputeMean(unittest.TestCase):
+    def test_replaces_none_with_column_mean(self):
+        filled = impute_mean([[1.0, None], [3.0, 4.0], [5.0, 8.0]])
+        # Column 1 mean is (4 + 8) / 2 = 6.0; column 0 has no gaps.
+        self.assertEqual(filled[0], [1.0, 6.0])
+        self.assertEqual(filled[1], [3.0, 4.0])
+        self.assertEqual(filled[2], [5.0, 8.0])
+
+    def test_custom_sentinel(self):
+        filled = impute_mean([[2.0, -999], [4.0, 10.0]], missing=-999)
+        self.assertEqual(filled[0][1], 10.0)
+
+    def test_all_missing_column_becomes_zero(self):
+        filled = impute_mean([[None], [None]])
+        self.assertEqual(filled, [[0.0], [0.0]])
+
+    def test_ragged_input_raises(self):
+        with self.assertRaises(ValueError):
+            impute_mean([[1.0, 2.0], [3.0]])
+        with self.assertRaises(ValueError):
+            impute_mean([])
+
+
