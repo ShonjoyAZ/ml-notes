@@ -14,3 +14,10 @@ from typing import Sequence
 __all__ = ["DecisionTreeClassifier", "gini", "entropy", "information_gain"]
 
 
+def _class_counts(labels: Sequence) -> dict:
+    counts: dict = {}
+    for label in labels:
+        counts[label] = counts.get(label, 0) + 1
+    return counts
+
+
