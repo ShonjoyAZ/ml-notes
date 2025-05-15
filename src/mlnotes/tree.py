@@ -21,3 +21,17 @@ def _class_counts(labels: Sequence) -> dict:
     return counts
 
 
+def gini(labels: Sequence) -> float:
+    """Gini impurity ``1 - sum(p_i^2)`` of a label vector.
+
+    >>> gini([0, 0, 0, 0])
+    0.0
+    >>> round(gini([0, 0, 1, 1]), 4)
+    0.5
+    """
+    if len(labels) == 0:
+        raise ValueError("gini needs at least one label")
+    total = len(labels)
+    return 1.0 - sum((count / total) ** 2 for count in _class_counts(labels).values())
+
+
