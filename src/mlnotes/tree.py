@@ -51,3 +51,31 @@ def _impurity(labels: Sequence, criterion: str) -> float:
     return gini(labels) if criterion == "gini" else entropy(labels)
 
 
+def information_gain(
+    labels: Sequence,
+    values: Sequence,
+    criterion: str = "gini",
+) -> float:
+    """Impurity drop obtained by splitting ``labels`` on ``values``.
+
+    Raises ``ValueError`` for mismatched lengths or an unknown criterion.
+    """
+    if criterion not in ("gini", "entropy"):
+        raise ValueError("criterion must be 'gini' or 'entropy'")
+    label_list = list(labels)
+    value_list = list(values)
+    if len(label_list) != len(value_list):
+        raise ValueError("labels and values must have the same length")
+    if not label_list:
+        raise ValueError("information_gain needs at least one sample")
+    total = len(label_list)
+    parent = _impurity(label_list, criterion)
+    groups: dict = {}
+    for value, label in zip(value_list, label_list):
+        groups.setdefault(value, []).append(label)
+    weighted = sum(
+        len(group) / total * _impurity(group, criterion) for group in groups.values()
+    )
+    return parent - weighted
+
+
