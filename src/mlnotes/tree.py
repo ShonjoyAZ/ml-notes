@@ -47,3 +47,7 @@ def entropy(labels: Sequence) -> float:
     return result
 
 
+def _impurity(labels: Sequence, criterion: str) -> float:
+    return gini(labels) if criterion == "gini" else entropy(labels)
+
+
