@@ -79,3 +79,29 @@ def information_gain(
     return parent - weighted
 
 
+class _Node:
+    """One node of the fitted tree."""
+
+    __slots__ = ("feature", "children", "prediction", "counts", "n_samples", "impurity")
+
+    def __init__(
+        self,
+        feature: int | None,
+        children: dict,
+        prediction,
+        counts: dict,
+        n_samples: int,
+        impurity: float,
+    ) -> None:
+        self.feature = feature
+        self.children = children
+        self.prediction = prediction
+        self.counts = counts
+        self.n_samples = n_samples
+        self.impurity = impurity
+
+    @property
+    def is_leaf(self) -> bool:
+        return self.feature is None
+
+
