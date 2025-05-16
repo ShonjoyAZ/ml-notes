@@ -35,3 +35,15 @@ def gini(labels: Sequence) -> float:
     return 1.0 - sum((count / total) ** 2 for count in _class_counts(labels).values())
 
 
+def entropy(labels: Sequence) -> float:
+    """Shannon entropy in bits of a label vector."""
+    if len(labels) == 0:
+        raise ValueError("entropy needs at least one label")
+    total = len(labels)
+    result = 0.0
+    for count in _class_counts(labels).values():
+        probability = count / total
+        result -= probability * math.log2(probability)
+    return result
+
+
