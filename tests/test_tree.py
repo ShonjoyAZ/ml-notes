@@ -132,3 +132,5 @@ class TestDecisionTreeClassifier(unittest.TestCase):
             tree.predict([["sunny"]])
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
