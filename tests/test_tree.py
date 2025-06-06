@@ -55,3 +55,80 @@ class TestImpurity(unittest.TestCase):
             information_gain([0, 1], ["a", "b"], criterion="mse")
 
 
+class TestDecisionTreeClassifier(unittest.TestCase):
+    def test_learns_the_training_data(self):
+        tree = DecisionTreeClassifier(max_depth=3, criterion="entropy").fit(PLAY_X, PLAY_Y)
+        self.assertEqual(tree.score(PLAY_X, PLAY_Y), 1.0)
+        self.assertEqual(tree.depth, 2)
+        self.assertEqual(tree.n_leaves, 4)
+        self.assertEqual(tree.n_features_in_, 2)
+        self.assertEqual(tree.classes_, ["no", "yes"])
+
+    def test_gini_and_entropy_both_fit(self):
+        for criterion in ("gini", "entropy"):
+            tree = DecisionTreeClassifier(criterion=criterion).fit(PLAY_X, PLAY_Y)
+            self.assertEqual(tree.score(PLAY_X, PLAY_Y), 1.0)
+
+    def test_feature_importances_are_normalised(self):
+        tree = DecisionTreeClassifier(criterion="entropy").fit(PLAY_X, PLAY_Y)
+        self.assertAlmostEqual(sum(tree.feature_importances_), 1.0, places=12)
+        self.assertGreater(tree.feature_importances_[1], 0.0)
+
+    def test_max_depth_zero_predicts_the_majority_label(self):
+        tree = DecisionTreeClassifier(max_depth=0).fit(PLAY_X, PLAY_Y)
+        self.assertEqual(tree.depth, 0)
+        self.assertEqual(tree.predict([["sunny", "weak"]]), ["yes"])
+        self.assertAlmostEqual(tree.score(PLAY_X, PLAY_Y), PLAY_Y.count("yes") / len(PLAY_Y))
+
+    def test_min_samples_leaf_limits_splitting(self):
+        tree = DecisionTreeClassifier(min_samples_leaf=4).fit(PLAY_X, PLAY_Y)
+        self.assertEqual(tree.n_leaves, 2)
+        self.assertEqual(tree.depth, 1)
+
+    def test_unseen_category_falls_back_to_node_majority(self):
+        tree = DecisionTreeClassifier(criterion="entropy").fit(PLAY_X, PLAY_Y)
+        # "foggy" never appears; the root majority label is used.
+        self.assertEqual(tree.predict([["foggy", "weak"]]), ["yes"])
+
+    def test_predictions_are_per_row(self):
+        tree = DecisionTreeClassifier(criterion="entropy").fit(PLAY_X, PLAY_Y)
+        predictions = tree.predict([["overcast", "strong"], ["rain", "strong"]])
+        self.assertEqual(predictions, ["yes", "no"])
+
+    def test_export_text_mentions_features_and_predictions(self):
+        tree = DecisionTreeClassifier(criterion="entropy").fit(PLAY_X, PLAY_Y)
+        text = tree.export_text(["outlook", "wind"])
+        self.assertIn("wind ==", text)
+        self.assertIn("=> predict", text)
+        with self.assertRaises(ValueError):
+            tree.export_text(["only_one_name"])
+
+    def test_unfitted_tree_raises(self):
+        tree = DecisionTreeClassifier()
+        with self.assertRaises(ValueError):
+            tree.predict([[1]])
+        with self.assertRaises(ValueError):
+            tree.depth
+
+    def test_input_validation(self):
+        with self.assertRaises(ValueError):
+            DecisionTreeClassifier().fit([], [])
+        with self.assertRaises(ValueError):
+            DecisionTreeClassifier().fit([[1], [2]], [1])
+        with self.assertRaises(ValueError):
+            DecisionTreeClassifier().fit([[1, 2], [3]], [1, 2])
+        with self.assertRaises(ValueError):
+            DecisionTreeClassifier(max_depth=-1)
+        with self.assertRaises(ValueError):
+            DecisionTreeClassifier(min_samples_split=1)
+        with self.assertRaises(ValueError):
+            DecisionTreeClassifier(min_samples_leaf=0)
+        with self.assertRaises(ValueError):
+            DecisionTreeClassifier(criterion="mse")
+
+    def test_feature_count_mismatch_at_predict_time(self):
+        tree = DecisionTreeClassifier().fit(PLAY_X, PLAY_Y)
+        with self.assertRaises(ValueError):
+            tree.predict([["sunny"]])
+
+
