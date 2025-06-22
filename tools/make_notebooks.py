@@ -47,3 +47,9 @@ METADATA = {
 }
 
 
+def _source(text: str) -> list[str]:
+    """Split cell text into the line list nbformat expects."""
+    lines = text.strip("\n").split("\n")
+    return [line + "\n" for line in lines[:-1]] + [lines[-1]]
+
+
