@@ -53,3 +53,40 @@ def _source(text: str) -> list[str]:
     return [line + "\n" for line in lines[:-1]] + [lines[-1]]
 
 
+def build(cells: Iterable[tuple[str, str]], prefix: str) -> dict:
+    """Assemble a notebook document from ``(text, kind)`` pairs."""
+    result: list[dict] = []
+    execution_count = 0
+    for index, (text, kind) in enumerate(cells, start=1):
+        cell_id = f"{prefix}-{index:02d}"
+        if kind == "md":
+            result.append(
+                {
+                    "cell_type": "markdown",
+                    "id": cell_id,
+                    "metadata": {},
+                    "source": _source(text),
+                }
+            )
+        elif kind == "code":
+            execution_count += 1
+            result.append(
+                {
+                    "cell_type": "code",
+                    "execution_count": execution_count,
+                    "id": cell_id,
+                    "metadata": {},
+                    "outputs": [],
+                    "source": _source(text),
+                }
+            )
+        else:  # pragma: no cover - guards typos in the cell lists
+            raise ValueError(f"unknown cell kind {kind!r}")
+    return {
+        "cells": result,
+        "metadata": METADATA,
+        "nbformat": 4,
+        "nbformat_minor": 5,
+    }
+
+
