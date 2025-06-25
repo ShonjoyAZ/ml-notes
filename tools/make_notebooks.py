@@ -258,3 +258,36 @@ except ValueError as error:
     ]
 
 
+def nb02() -> list[tuple[str, str]]:
+    return [
+        (
+            r"""# 02 · Gradient descent
+
+When a model has no closed form (logistic regression, neural networks) we
+descend the loss surface instead of solving equations. This notebook studies
+the mechanics on problems where we already know the answer, so every step is
+checkable.""",
+            "md",
+        ),
+        (
+            r"""## What you'll learn
+
+- The update rule $w \leftarrow w - \alpha \nabla L(w)$ on a one-parameter loss
+- How the learning rate controls convergence, oscillation and divergence
+- Why standardising features keeps gradient descent stable
+- How to read a loss curve""",
+            "md",
+        ),
+        (BOOTSTRAP, "code"),
+        (
+            r"""## 1. A one-parameter warm-up
+
+Minimise $f(w) = (w - 3)^2 + 1$. The gradient is $2(w - 3)$, so the minimum is
+at $w = 3$ with value $1$.""",
+            "md",
+        ),
+        (
+            r"""def f(w):
+    return (w - 3.0) ** 2 + 1.0
+
+
