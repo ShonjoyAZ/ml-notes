@@ -291,3 +291,142 @@ at $w = 3$ with value $1$.""",
     return (w - 3.0) ** 2 + 1.0
 
 
+def gradient(w):
+    return 2.0 * (w - 3.0)
+
+
+w = 0.0
+history = [w]
+for step in range(25):
+    w = w - 0.1 * gradient(w)
+    history.append(w)
+
+print(f"after 25 steps: w = {w:.9f}, f(w) = {f(w):.9f}")
+print(f"first five iterates: {[round(value, 4) for value in history[:5]]}")""",
+            "code",
+        ),
+        (
+            r"""## 2. Linear regression by gradient descent
+
+For $L(w) = \frac{1}{n}\sum (\hat{y}_i - y_i)^2$ the gradient is
+$\frac{2}{n} X^T (\hat{y} - y)$. `LinearRegression(method="gd")` runs exactly
+that loop and records the loss after every step.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import LinearRegression
+
+X = [[1.0], [2.0], [3.0], [4.0], [5.0], [6.0]]
+y = [3.0, 5.0, 7.0, 9.0, 11.0, 13.0]  # y = 2x + 1
+
+gd = LinearRegression(method="gd", learning_rate=0.02, n_iters=5000).fit(X, y)
+normal = LinearRegression().fit(X, y)
+print(f"gd    : coef={gd.coef_[0]:.6f} intercept={gd.intercept_:.6f} steps={gd.n_iter_}")
+print(f"normal: coef={normal.coef_[0]:.6f} intercept={normal.intercept_:.6f}")
+print(f"loss  : first={gd.loss_history_[0]:.4f} last={gd.loss_history_[-1]:.3e}")""",
+            "code",
+        ),
+        (
+            r"""## 3. Learning rate matters
+
+Too small and you crawl; too large and the iterates bounce or explode. The
+same data, three step sizes:""",
+            "md",
+        ),
+        (
+            r"""for learning_rate in (0.001, 0.02, 0.2, 0.6):
+    try:
+        model = LinearRegression(
+            method="gd", learning_rate=learning_rate, n_iters=500
+        ).fit(X, y)
+        loss = model.loss_history_[-1]
+        verdict = "converged" if loss < 1e-6 else "still crawling"
+        print(f"alpha={learning_rate:<6} steps={model.n_iter_:<4} final loss={loss:<12.6g} {verdict}")
+    except OverflowError:
+        print(f"alpha={learning_rate:<6} diverged to infinity")""",
+            "code",
+        ),
+        (
+            r"""## 4. Scale changes the picture
+
+Gradient descent takes the same step size in every direction. If one feature
+ranges 0-1 and another 0-10000, the loss surface is a canyon: the step that is
+safe for one axis is either useless or explosive for the other. Standardising
+turns the canyon back into a bowl.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import StandardScaler
+
+X_wide = [[0.5, 12000.0], [1.0, 18000.0], [1.5, 25000.0], [2.0, 31000.0], [2.5, 36000.0]]
+y_wide = [10.0, 14.0, 20.0, 24.0, 29.0]
+
+raw = LinearRegression(method="gd", learning_rate=0.001, n_iters=2000).fit(X_wide, y_wide)
+print(f"raw features    : final loss = {raw.loss_history_[-1]:.4g}")
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X_wide)
+scaled = LinearRegression(method="gd", learning_rate=0.1, n_iters=2000).fit(X_scaled, y_wide)
+print(f"scaled features : final loss = {scaled.loss_history_[-1]:.4g}")""",
+            "code",
+        ),
+        (
+            r"""## 5. Plotting the loss curve
+
+The curve should be monotonically decreasing and flatten out. A curve that
+turns upward means the step size is too large. (This cell needs matplotlib,
+listed in `requirements.txt`.)""",
+            "md",
+        ),
+        (
+            r"""# Plotting needs matplotlib (see requirements.txt).
+import matplotlib.pyplot as plt
+
+for learning_rate, colour in ((0.01, "tab:blue"), (0.05, "tab:orange"), (0.2, "tab:green")):
+    model = LinearRegression(method="gd", learning_rate=learning_rate, n_iters=400).fit(X, y)
+    plt.plot(model.loss_history_, label=f"alpha={learning_rate}", color=colour)
+
+plt.yscale("log")
+plt.xlabel("iteration")
+plt.ylabel("mean squared error")
+plt.title("Gradient descent on y = 2x + 1")
+plt.legend()
+plt.show()""",
+            "code",
+        ),
+        (
+            r"""## 6. Stopping rules
+
+Three common options, in increasing sophistication:
+
+1. Fixed budget: run `n_iters` steps (what we did above).
+2. Absolute improvement: stop when the loss changes less than `tol`.
+3. Gradient norm: stop when $\lVert \nabla L \rVert$ is tiny.
+
+`LinearRegression` uses (2) via the `tol` argument, so a converged fit reports
+`n_iter_` smaller than `n_iters`.""",
+            "md",
+        ),
+        (
+            r"""loose = LinearRegression(method="gd", learning_rate=0.05, n_iters=10000, tol=1e-9).fit(X, y)
+tight = LinearRegression(method="gd", learning_rate=0.05, n_iters=10000, tol=0.0).fit(X, y)
+print(f"tol=1e-9 stopped after {loose.n_iter_} steps")
+print(f"tol=0    ran all    {tight.n_iter_} steps")""",
+            "code",
+        ),
+        (
+            r"""## Exercises
+
+1. Derive the gradient for mean absolute error and note why it is not
+   differentiable at zero.
+2. Find the largest learning rate that still converges on this dataset (binary
+   search between 0.2 and 1.0).
+3. Add momentum ($v \leftarrow \beta v + \nabla L$, $w \leftarrow w - \alpha v$)
+   and count the steps needed to reach a loss of `1e-9`.
+4. Repeat section 4 without scaling but with per-feature learning rates and
+   explain why that is equivalent to standardising.""",
+            "md",
+        ),
+    ]
+
+
