@@ -461,3 +461,136 @@ $\sigma(z) = \frac{1}{1 + e^{-z}}$. The two-branch implementation below avoids
             r"""import math
 
 
+def sigmoid(z):
+    if z >= 0:
+        return 1.0 / (1.0 + math.exp(-z))
+    exp_z = math.exp(z)
+    return exp_z / (1.0 + exp_z)
+
+
+for z in (-6.0, -1.0, 0.0, 1.0, 6.0):
+    print(f"sigma({z:>5}) = {sigmoid(z):.6f}")""",
+            "code",
+        ),
+        (
+            r"""## 2. Log loss punishes confident mistakes
+
+$$L = -\frac{1}{n}\sum \left[ y_i \log p_i + (1 - y_i)\log(1 - p_i) \right]$$
+
+A model that says 0.99 for a positive example pays almost nothing; saying 0.01
+for that same example costs about 4.6 nats.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import log_loss
+
+cases = [
+    ("confident + right", [1, 0], [0.99, 0.01]),
+    ("unsure", [1, 0], [0.51, 0.49]),
+    ("confident + wrong", [1, 0], [0.01, 0.99]),
+]
+for label, truth, probabilities in cases:
+    print(f"{label:<20} log loss = {log_loss(truth, probabilities):.6f}")""",
+            "code",
+        ),
+        (
+            r"""## 3. A separable training set
+
+Two features: study hours and attendance. The label is "passed". We standardise
+before fitting because raw hours and percentages live on different scales.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import LogisticRegression, StandardScaler
+
+X = [
+    [1.0, 0.55], [2.0, 0.60], [2.5, 0.62], [3.0, 0.58],
+    [4.0, 0.75], [5.0, 0.80], [6.0, 0.78], [7.0, 0.90],
+]
+y = [0, 0, 0, 0, 1, 1, 1, 1]
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+model = LogisticRegression(learning_rate=0.5, n_iters=3000).fit(X_scaled, y)
+print(f"coef_ (log-odds) : {[round(value, 4) for value in model.coef_]}")
+print(f"intercept_       : {model.intercept_:.4f}")
+print(f"accuracy         : {model.score(X_scaled, y):.4f}")
+print(f"probabilities    : {[round(p, 4) for p in model.predict_proba(X_scaled)]}")""",
+            "code",
+        ),
+        (
+            r"""## 4. Thresholds are a product decision
+
+The default 0.5 treats both error types as equally costly. If a false negative
+is expensive (missed fraud, missed illness), lower the threshold.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import confusion_matrix, f1, precision, recall
+
+probabilities = model.predict_proba(X_scaled)
+print(f"{'threshold':>9} {'tp/fp/fn/tn':>14} {'precision':>10} {'recall':>7} {'f1':>7}")
+for threshold in (0.2, 0.4, 0.5, 0.6, 0.8):
+    labels = model.predict(X_scaled, threshold=threshold)
+    matrix = confusion_matrix(y, labels)
+    tp = matrix[1][1]
+    fp = matrix[0][1]
+    fn = matrix[1][0]
+    tn = matrix[0][0]
+    print(
+        f"{threshold:>9.2f} {tp:>5}/{fp:>2}/{fn:>2}/{tn:<3} "
+        f"{precision(y, labels):>10.4f} {recall(y, labels):>7.4f} {f1(y, labels):>7.4f}"
+    )""",
+            "code",
+        ),
+        (
+            r"""## 5. Regularisation and the divergence trap
+
+With perfectly separable data the maximum-likelihood weights grow without
+bound (each extra step buys a little more confidence). L2 regularisation caps
+them. Compare the coefficient magnitudes:""",
+            "md",
+        ),
+        (
+            r"""plain = LogisticRegression(learning_rate=0.5, n_iters=3000).fit(X_scaled, y)
+penalised = LogisticRegression(learning_rate=0.5, n_iters=3000, l2=0.05).fit(X_scaled, y)
+print(f"no penalty : |coef| = {abs(plain.coef_[0]):.4f}")
+print(f"l2=0.05    : |coef| = {abs(penalised.coef_[0]):.4f}")
+print(f"calmer probabilities: {[round(p, 3) for p in penalised.predict_proba(X_scaled)]}")""",
+            "code",
+        ),
+        (
+            r"""## 6. Class imbalance and accuracy
+
+Accuracy hides rare-class failure. If 95% of rows are negative, predicting
+"negative" always scores 0.95 while being useless. Always report precision,
+recall and the confusion matrix together.""",
+            "md",
+        ),
+        (
+            r"""imbalanced = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+lazy = [0] * 10
+from mlnotes import accuracy
+
+print(f"accuracy of 'always negative': {accuracy(imbalanced, lazy):.2f}")
+print(f"recall of 'always negative'  : {recall(imbalanced, lazy):.2f}")
+print(f"confusion matrix             : {confusion_matrix(imbalanced, lazy)}")""",
+            "code",
+        ),
+        (
+            r"""## Exercises
+
+1. Rewrite `fit` using Newton's method and compare the number of iterations to
+   gradient descent on this dataset.
+2. Convert the coefficients back to the original feature scale (undo the
+   standardisation) and confirm predictions are unchanged.
+3. Add class weights so a false negative costs three times a false positive,
+   then re-fit and inspect the new threshold table.
+4. Build the ROC curve from `predict_proba` with 20 thresholds and check the
+   area matches `mlnotes.roc_auc`.""",
+            "md",
+        ),
+    ]
+
+
