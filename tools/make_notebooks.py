@@ -594,3 +594,36 @@ print(f"confusion matrix             : {confusion_matrix(imbalanced, lazy)}")"""
     ]
 
 
+def nb04() -> list[tuple[str, str]]:
+    return [
+        (
+            r"""# 04 · k-nearest neighbours
+
+KNN is the simplest non-parametric classifier: to label a point, look at the
+labels of its `k` closest training points and take a vote. There is no training
+phase at all -- all the work happens at prediction time.""",
+            "md",
+        ),
+        (
+            r"""## What you'll learn
+
+- Implementing KNN with dictionaries and sorting, no libraries
+- Why distance-weighted voting helps with uneven density
+- Why feature scaling decides whether KNN works at all
+- Picking `k` with leave-one-out cross-validation""",
+            "md",
+        ),
+        (BOOTSTRAP, "code"),
+        (
+            r"""## 1. Distance
+
+Euclidean distance is the $L_2$ norm of the difference vector. We compare
+squared distances while sorting to skip the square root, then take the root
+only for display.""",
+            "md",
+        ),
+        (
+            r"""def squared_distance(a, b):
+    return sum((x - y) ** 2 for x, y in zip(a, b))
+
+
