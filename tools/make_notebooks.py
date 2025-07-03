@@ -627,3 +627,154 @@ only for display.""",
     return sum((x - y) ** 2 for x, y in zip(a, b))
 
 
+def distance(a, b):
+    return squared_distance(a, b) ** 0.5
+
+
+print("d((0,0), (3,4)) =", distance([0.0, 0.0], [3.0, 4.0]))
+print("d((1,1), (1,1)) =", distance([1.0, 1.0], [1.0, 1.0]))""",
+            "code",
+        ),
+        (
+            r"""## 2. The classifier
+
+Two details worth noticing:
+
+- Ties in the vote are broken by sorting the labels, so results are
+  reproducible run to run.
+- Neighbours are weighted by $1/\text{distance}$ (exact matches get a very
+  large weight) so a single close point can outvote several far ones.""",
+            "md",
+        ),
+        (
+            r"""class KNN:
+    # k-nearest neighbours with distance-weighted voting.
+
+    def __init__(self, k=3, weighted=True):
+        if k < 1:
+            raise ValueError("k must be at least 1")
+        self.k = k
+        self.weighted = weighted
+        self.rows = []
+        self.labels = []
+
+    def fit(self, X, y):
+        if len(X) != len(y):
+            raise ValueError("X and y must have the same length")
+        self.rows = [list(map(float, row)) for row in X]
+        self.labels = list(y)
+        return self
+
+    def neighbours(self, point):
+        point = list(map(float, point))
+        ranked = sorted(
+            (distance(point, row), label) for row, label in zip(self.rows, self.labels)
+        )
+        return ranked[: self.k]
+
+    def predict_one(self, point):
+        votes = {}
+        for gap, label in self.neighbours(point):
+            weight = 1.0 / gap if (self.weighted and gap > 1e-12) else 1.0
+            votes[label] = votes.get(label, 0.0) + weight
+        return max(sorted(votes), key=lambda label: votes[label])
+
+    def predict(self, X):
+        return [self.predict_one(row) for row in X]
+
+
+model = KNN(k=3).fit([[0.0], [1.0], [10.0], [11.0]], ["a", "a", "b", "b"])
+print("predictions:", model.predict([[0.2], [10.5]]))
+print("neighbours of 0.2:", model.neighbours([0.2]))""",
+            "code",
+        ),
+        (
+            r"""## 3. Accuracy on a small two-class problem
+
+Fourteen hand-written rows, two features, two labels. We split once so the
+accuracy below is measured on rows the model never saw at "fit" time (there is
+no fitting, but the split still keeps us honest).""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import accuracy, train_test_split
+
+X = [
+    [1.0, 1.2], [1.5, 1.8], [2.0, 1.0], [2.2, 2.4], [2.6, 1.9],
+    [1.1, 2.6], [1.8, 3.0],
+    [5.0, 5.1], [5.5, 4.6], [6.0, 5.6], [6.3, 4.9], [5.8, 6.2],
+    [6.6, 5.4], [5.2, 4.2],
+]
+y = ["low", "low", "low", "low", "low", "low", "low", "high", "high", "high", "high", "high", "high", "high"]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=11)
+for k in (1, 3, 5):
+    predictions = KNN(k=k).fit(X_train, y_train).predict(X_test)
+    print(f"k={k}: accuracy={accuracy(y_test, predictions):.3f} predictions={predictions}")""",
+            "code",
+        ),
+        (
+            r"""## 4. Scaling decides everything
+
+Below, the label depends only on **age**. Income is pure noise, but it is
+measured in tens of thousands while age is measured in years. Unscaled
+Euclidean distance is therefore dominated by income, and the neighbour vote is
+effectively random. Standardise first and the signal comes back.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import StandardScaler
+
+age = [22.0, 25.0, 28.0, 31.0, 34.0, 37.0, 40.0, 43.0, 46.0, 49.0, 52.0, 55.0]
+income = [42000.0, 118000.0, 51000.0, 96000.0, 63000.0, 104000.0, 47000.0, 88000.0,
+          56000.0, 121000.0, 69000.0, 92000.0]
+X_mixed = [[a, b] for a, b in zip(age, income)]
+y_mixed = [0 if a < 40 else 1 for a in age]
+
+raw = KNN(k=1).fit(X_mixed, y_mixed)
+print(f"raw      accuracy: {accuracy(y_mixed, raw.predict(X_mixed)):.3f}")
+
+scaled_rows = StandardScaler().fit_transform(X_mixed)
+scaled = KNN(k=1).fit(scaled_rows, y_mixed)
+print(f"scaled   accuracy: {accuracy(y_mixed, scaled.predict(scaled_rows)):.3f}")""",
+            "code",
+        ),
+        (
+            r"""## 5. Choosing k with leave-one-out cross-validation
+
+For every row, train on the others and predict it. The `k` with the best
+average is the one to keep. Small `k` overfits noisy labels; large `k` smooths
+away structure.""",
+            "md",
+        ),
+        (
+            r"""def leave_one_out_accuracy(X, y, k):
+    hits = 0
+    for index in range(len(X)):
+        train_X = X[:index] + X[index + 1 :]
+        train_y = y[:index] + y[index + 1 :]
+        prediction = KNN(k=k).fit(train_X, train_y).predict_one(X[index])
+        if prediction == y[index]:
+            hits += 1
+    return hits / len(X)
+
+
+for k in range(1, 8):
+    print(f"k={k}: LOO accuracy = {leave_one_out_accuracy(X, y, k):.3f}")""",
+            "code",
+        ),
+        (
+            r"""## Exercises
+
+1. Add a `weights="uniform"` option and compare against distance weighting on
+   the messy dataset from section 4.
+2. Replace Euclidean distance with Manhattan distance and re-run the `k` sweep.
+3. Implement a simple KD-tree for one dimension and confirm it returns the same
+   neighbours as the brute-force version.
+4. Time `predict` on 10,000 training rows and explain the complexity in terms of
+   `n` and `d`.""",
+            "md",
+        ),
+    ]
+
+
