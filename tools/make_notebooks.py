@@ -430,3 +430,34 @@ print(f"tol=0    ran all    {tight.n_iter_} steps")""",
     ]
 
 
+def nb03() -> list[tuple[str, str]]:
+    return [
+        (
+            r"""# 03 · Logistic regression
+
+Linear regression predicts unbounded numbers; classification needs
+probabilities in $(0, 1)$. Logistic regression squashes a linear score through
+the sigmoid and fits it by minimising log loss.""",
+            "md",
+        ),
+        (
+            r"""## What you'll learn
+
+- Why the sigmoid is the natural link from scores to probabilities
+- What log loss penalises that accuracy does not
+- Choosing a decision threshold from probabilities
+- Reading `coef_` as log-odds per unit of feature""",
+            "md",
+        ),
+        (BOOTSTRAP, "code"),
+        (
+            r"""## 1. The sigmoid, reimplemented
+
+$\sigma(z) = \frac{1}{1 + e^{-z}}$. The two-branch implementation below avoids
+`exp` overflow for large negative $z$.""",
+            "md",
+        ),
+        (
+            r"""import math
+
+
