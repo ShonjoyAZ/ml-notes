@@ -778,3 +778,163 @@ for k in range(1, 8):
     ]
 
 
+def nb05() -> list[tuple[str, str]]:
+    return [
+        (
+            r"""# 05 · Decision trees
+
+A decision tree asks a sequence of yes/no questions about features. Each split
+is chosen to make the resulting groups as "pure" as possible, measured by gini
+impurity or entropy.""",
+            "md",
+        ),
+        (
+            r"""## What you'll learn
+
+- Computing gini and entropy by hand
+- How information gain picks a split
+- Growing a tree with `mlnotes.DecisionTreeClassifier` and reading it
+- Why depth limits are the main regularisation knob
+- The greedy trap: XOR data needs two features at once""",
+            "md",
+        ),
+        (BOOTSTRAP, "code"),
+        (
+            r"""## 1. Impurity
+
+$$G = 1 - \sum_k p_k^2 \qquad H = -\sum_k p_k \log_2 p_k$$
+
+A pure node scores 0 for both. For a 50/50 two-class node gini is 0.5 and
+entropy is 1 bit.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import entropy, gini
+
+for labels in ([0, 0, 0, 0], [0, 0, 1, 1], [0, 1, 2], [0, 0, 0, 1]):
+    print(f"{str(labels):<16} gini={gini(labels):.4f} entropy={entropy(labels):.4f}")""",
+            "code",
+        ),
+        (
+            r"""## 2. Information gain per feature
+
+Gain is the impurity of the parent minus the weighted impurity of the children.
+The play-tennis table from the textbooks: does the weather forecast let us
+predict whether we play?""",
+            "md",
+        ),
+        (
+            r"""X = [
+    ["sunny", "hot", "high", "weak"],
+    ["sunny", "hot", "high", "strong"],
+    ["overcast", "hot", "high", "weak"],
+    ["rain", "mild", "high", "weak"],
+    ["rain", "cool", "normal", "weak"],
+    ["rain", "cool", "normal", "strong"],
+    ["overcast", "cool", "normal", "strong"],
+    ["sunny", "mild", "high", "weak"],
+    ["sunny", "cool", "normal", "weak"],
+    ["rain", "mild", "normal", "weak"],
+    ["sunny", "mild", "normal", "strong"],
+    ["overcast", "mild", "high", "strong"],
+    ["overcast", "hot", "normal", "weak"],
+    ["rain", "mild", "high", "strong"],
+]
+y = ["no", "no", "yes", "yes", "yes", "no", "yes", "no", "yes", "yes", "yes", "yes", "yes", "no"]
+features = ["outlook", "temperature", "humidity", "wind"]
+
+from mlnotes import information_gain
+
+for index, name in enumerate(features):
+    column = [row[index] for row in X]
+    gain = information_gain(y, column, criterion="entropy")
+    print(f"{name:<12} gain = {gain:.4f} bits")""",
+            "code",
+        ),
+        (
+            r"""## 3. Fit the tree
+
+`DecisionTreeClassifier` splits repeatedly (multiway, ID3 style) until the node
+is pure or a limit stops it. `export_text` shows the learned questions.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import DecisionTreeClassifier
+
+tree = DecisionTreeClassifier(criterion="entropy", max_depth=4).fit(X, y)
+print(tree.export_text(features))
+print()
+print(f"depth={tree.depth} leaves={tree.n_leaves} train accuracy={tree.score(X, y):.3f}")
+print("feature importances:", {name: round(w, 3) for name, w in zip(features, tree.feature_importances_)})""",
+            "code",
+        ),
+        (
+            r"""## 4. Depth is the regularisation knob
+
+Below we generate a noisy dataset (a rule plus flips) and grow trees of
+increasing depth. Training accuracy always rises; the honest number is the
+held-out accuracy, which peaks and then falls.""",
+            "md",
+        ),
+        (
+            r"""import random
+
+from mlnotes import train_test_split
+
+rng = random.Random(7)
+noisy_X = []
+noisy_y = []
+for _ in range(60):
+    first = rng.choice(["a", "b", "c"])
+    second = rng.choice(["x", "y"])
+    label = "yes" if (first in ("a", "b") and second == "x") else "no"
+    if rng.random() < 0.2:  # 20% label noise
+        label = "no" if label == "yes" else "yes"
+    noisy_X.append([first, second])
+    noisy_y.append(label)
+
+train_X, test_X, train_y, test_y = train_test_split(
+    noisy_X, noisy_y, test_size=0.3, random_state=3
+)
+
+print(f"{'depth':>5} {'train':>7} {'test':>7}")
+for depth in range(0, 6):
+    candidate = DecisionTreeClassifier(max_depth=depth).fit(train_X, train_y)
+    print(f"{depth:>5} {candidate.score(train_X, train_y):>7.3f} {candidate.score(test_X, test_y):>7.3f}")""",
+            "code",
+        ),
+        (
+            r"""## 5. The greedy limitation
+
+Consider XOR: "yes" only when the two features differ. Neither feature alone
+reduces impurity, so a greedy tree sees zero gain and stops at a single leaf --
+even though depth two would fit perfectly. Real-world continuous features avoid
+this by splitting on thresholds instead of values.""",
+            "md",
+        ),
+        (
+            r"""xor_X = [["sunny", "hot"], ["sunny", "cool"], ["rain", "hot"], ["rain", "cool"]]
+xor_y = ["no", "yes", "yes", "no"]
+
+greedy = DecisionTreeClassifier().fit(xor_X, xor_y)
+print(f"depth={greedy.depth} leaves={greedy.n_leaves} accuracy={greedy.score(xor_X, xor_y):.3f}")
+print("each single feature looks useless:", [
+    round(information_gain(xor_y, [row[i] for row in xor_X]), 4) for i in range(2)
+])""",
+            "code",
+        ),
+        (
+            r"""## Exercises
+
+1. Add a `min_impurity_decrease` argument so splits below a gain threshold are
+   rejected, then re-run the depth sweep.
+2. Switch to binary numeric splits on the humidity column (threshold at the
+   midpoint between sorted values) and check the XOR case disappears.
+3. Implement `predict_proba` by returning the class distribution of the leaf.
+4. Compare gini and entropy for every candidate split in the noisy dataset and
+   report whether the chosen root feature ever differs.""",
+            "md",
+        ),
+    ]
+
+
