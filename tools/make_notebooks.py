@@ -938,3 +938,174 @@ print("each single feature looks useless:", [
     ]
 
 
+def nb06() -> list[tuple[str, str]]:
+    return [
+        (
+            r"""# 06 · Random forests
+
+One deep tree memorises its training data and changes wildly if you reorder the
+rows. A random forest fixes both problems by averaging many deliberately
+different trees: bootstrap the rows, subsample the features, vote.""",
+            "md",
+        ),
+        (
+            r"""## What you'll learn
+
+- Bootstrapping rows and subsampling features
+- Building a forest on top of `mlnotes.DecisionTreeClassifier`
+- Why averaging reduces variance without touching bias much
+- Reading out-of-bag accuracy as a free validation set""",
+            "md",
+        ),
+        (BOOTSTRAP, "code"),
+        (
+            r"""## 1. A noisy dataset worth averaging over
+
+Thirty rows, three features, a rule that mixes them, plus 25% flipped labels. A
+single deep tree will chase the noise; a forest should be steadier.""",
+            "md",
+        ),
+        (
+            r"""import random
+from mlnotes import DecisionTreeClassifier, train_test_split
+
+rng = random.Random(2024)
+rows = []
+labels = []
+for _ in range(120):
+    first = rng.randrange(4)
+    second = rng.randrange(4)
+    third = rng.choice(["p", "q"])
+    label = "win" if (first + second > 3 and third == "q") else "lose"
+    if rng.random() < 0.25:
+        label = "lose" if label == "win" else "win"
+    rows.append([first, second, third])
+    labels.append(label)
+
+train_X, test_X, train_y, test_y = train_test_split(rows, labels, test_size=0.3, random_state=5)
+print(f"train={len(train_X)} rows, test={len(test_X)} rows")
+print(f"majority baseline: {max(train_y.count('win'), train_y.count('lose')) / len(train_y):.3f}")""",
+            "code",
+        ),
+        (
+            r"""## 2. Bootstrap sampling
+
+Draw `n` rows with replacement. On average about 63% of the original rows
+appear; the rest are "out of bag" and act as a validation set for that tree.""",
+            "md",
+        ),
+        (
+            r"""def bootstrap(X, y, rng):
+    indices = [rng.randrange(len(X)) for _ in range(len(X))]
+    return [X[i] for i in indices], [y[i] for i in indices]
+
+
+sample_X, sample_y = bootstrap(train_X, train_y, random.Random(1))
+print(f"bootstrapped {len(sample_X)} rows (with duplicates)")
+print(f"unique rows in the sample: {len({tuple(row) for row in sample_X})} "
+      f"of {len({tuple(row) for row in train_X})} distinct patterns")""",
+            "code",
+        ),
+        (
+            r"""## 3. The forest
+
+Each tree sees a random subset of features (`max_features`) and a random subset
+of rows. Predictions are combined by majority vote.""",
+            "md",
+        ),
+        (
+            r"""class RandomForest:
+    def __init__(self, n_trees=25, max_features=None, max_depth=None, random_state=0):
+        if n_trees < 1:
+            raise ValueError("n_trees must be at least 1")
+        self.n_trees = n_trees
+        self.max_features = max_features
+        self.max_depth = max_depth
+        self.random_state = random_state
+        self.trees = []
+        self.feature_sets = []
+        self.oob_predictions = []
+
+    def fit(self, X, y):
+        rng = random.Random(self.random_state)
+        n_features = len(X[0])
+        width = self.max_features or max(1, int(n_features ** 0.5))
+        width = min(width, n_features)
+        self.trees = []
+        self.feature_sets = []
+        oob = [[] for _ in range(len(X))]
+
+        for _ in range(self.n_trees):
+            sample_X, sample_y = bootstrap(X, y, rng)
+            chosen = sorted(rng.sample(range(n_features), width))
+            tree = DecisionTreeClassifier(max_depth=self.max_depth).fit(
+                [[row[j] for j in chosen] for row in sample_X], sample_y
+            )
+            self.trees.append(tree)
+            self.feature_sets.append(chosen)
+
+            in_bag = {id(row) for row in sample_X}
+            for index, row in enumerate(X):
+                if id(row) not in in_bag:
+                    oob[index].append(
+                        tree.predict([[row[j] for j in chosen]])[0]
+                    )
+        self.oob_predictions = oob
+        return self
+
+    def predict_one(self, row):
+        votes = {}
+        for tree, chosen in zip(self.trees, self.feature_sets):
+            label = tree.predict([[row[j] for j in chosen]])[0]
+            votes[label] = votes.get(label, 0) + 1
+        return max(sorted(votes), key=lambda label: votes[label])
+
+    def predict(self, X):
+        return [self.predict_one(row) for row in X]
+
+    def score(self, X, y):
+        predictions = self.predict(X)
+        return sum(1 for truth, guess in zip(y, predictions) if truth == guess) / len(y)
+
+    def oob_accuracy(self, y):
+        hits = 0
+        counted = 0
+        for votes, truth in zip(self.oob_predictions, y):
+            if not votes:
+                continue
+            counts = {}
+            for label in votes:
+                counts[label] = counts.get(label, 0) + 1
+            prediction = max(sorted(counts), key=lambda label: counts[label])
+            counted += 1
+            hits += prediction == truth
+        return hits / counted if counted else float("nan")
+
+
+from mlnotes import accuracy
+
+single = DecisionTreeClassifier().fit(train_X, train_y)
+forest = RandomForest(n_trees=25, max_features=2, random_state=0).fit(train_X, train_y)
+
+print(f"single tree : train={single.score(train_X, train_y):.3f} test={single.score(test_X, test_y):.3f}")
+print(f"forest      : train={forest.score(train_X, train_y):.3f} test={forest.score(test_X, test_y):.3f}")
+print(f"forest OOB  : {forest.oob_accuracy(train_y):.3f}")""",
+            "code",
+        ),
+        (
+            r"""## 4. Averaging tames the seed
+
+One tree's test accuracy jumps around depending on the data order. A forest
+averages many orders, so its accuracy is far more stable. Watch the spread over
+five seeds:""",
+            "md",
+        ),
+        (
+            r"""single_scores = []
+forest_scores = []
+for seed in range(5):
+    tree = DecisionTreeClassifier().fit(train_X, train_y)
+    single_scores.append(tree.score(test_X, test_y))
+    bagged = RandomForest(n_trees=25, max_features=2, random_state=seed).fit(train_X, train_y)
+    forest_scores.append(bagged.score(test_X, test_y))
+
