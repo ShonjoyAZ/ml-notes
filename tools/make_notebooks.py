@@ -1144,3 +1144,35 @@ dozen the curve flattens while prediction time keeps growing linearly.""",
     ]
 
 
+def nb07() -> list[tuple[str, str]]:
+    return [
+        (
+            r"""# 07 · k-means clustering
+
+Clustering is learning without labels. k-means alternates two steps until
+nothing moves: assign every point to its nearest centroid, then move each
+centroid to the mean of its points.""",
+            "md",
+        ),
+        (
+            r"""## What you'll learn
+
+- Lloyd's algorithm on paper, then in code
+- Why k-means++ initialisation beats random picks
+- Reading inertia as a clustering cost
+- Using the elbow plot to choose `k`""",
+            "md",
+        ),
+        (BOOTSTRAP, "code"),
+        (
+            r"""## 1. Lloyd's algorithm by hand (1-D)
+
+Six points, two obvious groups. Start with centroids at 1 and 12 and alternate
+two steps: **assign** each point to its nearest centroid, then **move** each
+centroid to the mean of its points. Stop when the assignments stop changing.""",
+            "md",
+        ),
+        (
+            r"""points = [1.0, 2.0, 3.0, 10.0, 11.0, 12.0]
+
+
