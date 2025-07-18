@@ -1176,3 +1176,7 @@ centroid to the mean of its points. Stop when the assignments stop changing.""",
             r"""points = [1.0, 2.0, 3.0, 10.0, 11.0, 12.0]
 
 
+def assign(points, centroids):
+    return [min(range(len(centroids)), key=lambda i: abs(p - centroids[i])) for p in points]
+
+
