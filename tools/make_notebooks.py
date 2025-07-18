@@ -1109,3 +1109,38 @@ for seed in range(5):
     bagged = RandomForest(n_trees=25, max_features=2, random_state=seed).fit(train_X, train_y)
     forest_scores.append(bagged.score(test_X, test_y))
 
+def spread(values):
+    return max(values) - min(values)
+
+print(f"single tree test accuracy: {[round(v, 3) for v in single_scores]} spread={spread(single_scores):.3f}")
+print(f"forest      test accuracy: {[round(v, 3) for v in forest_scores]} spread={spread(forest_scores):.3f}")""",
+            "code",
+        ),
+        (
+            r"""## 5. More trees, diminishing returns
+
+Error falls roughly like $1/\sqrt{T}$ for $T$ independent trees. Past a few
+dozen the curve flattens while prediction time keeps growing linearly.""",
+            "md",
+        ),
+        (
+            r"""for n_trees in (1, 5, 10, 25, 60):
+    model = RandomForest(n_trees=n_trees, max_features=2, random_state=1).fit(train_X, train_y)
+    print(f"trees={n_trees:<3} test={model.score(test_X, test_y):.3f} oob={model.oob_accuracy(train_y):.3f}")""",
+            "code",
+        ),
+        (
+            r"""## Exercises
+
+1. Track out-of-bag predictions by row index instead of `id(row)` and confirm
+   the estimate is unchanged.
+2. Add `max_depth` sweeps and show that shallow trees in a forest can beat deep
+   ones.
+3. Weight each tree's vote by its out-of-bag accuracy and compare.
+4. Report feature importances averaged across the forest and check whether the
+   noisy `third` feature is ranked last.""",
+            "md",
+        ),
+    ]
+
+
