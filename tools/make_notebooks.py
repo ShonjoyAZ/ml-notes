@@ -1188,3 +1188,126 @@ def update(points, labels, k):
     return moved
 
 
+def inertia(points, centroids, labels):
+    return sum((p - centroids[label]) ** 2 for p, label in zip(points, labels))
+
+
+centroids = [1.0, 12.0]
+previous_labels = None
+for step in range(1, 11):
+    labels = assign(points, centroids)
+    cost = inertia(points, centroids, labels)
+    print(f"step {step}: labels={labels} centroids={[round(c, 3) for c in centroids]} inertia={cost:.3f}")
+    if labels == previous_labels:
+        print("converged: assignments stopped changing")
+        break
+    previous_labels = labels
+    centroids = update(points, labels, 2)""",
+            "code",
+        ),
+        (
+            r"""## 2. The same job with `mlnotes.KMeans`
+
+Three well separated blobs in 2-D, `k=3`. The reported inertia should be tiny
+because each blob is compact relative to the gaps between them.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import KMeans
+
+X = [
+    [0.0, 0.0], [0.4, 0.2], [0.2, 0.5], [0.1, 0.1],
+    [5.0, 5.0], [5.4, 4.8], [4.7, 5.2], [5.2, 5.1],
+    [10.0, 0.0], [10.3, 0.4], [9.6, 0.6], [10.1, 0.2],
+]
+
+model = KMeans(n_clusters=3, random_state=7).fit(X)
+print(f"inertia : {model.inertia_:.6f}")
+print(f"labels  : {model.labels_}")
+print(f"iterations: {model.n_iter_}")
+for index, centroid in enumerate(model.centroids_):
+    print(f"centroid {index}: ({centroid[0]:.3f}, {centroid[1]:.3f})")""",
+            "code",
+        ),
+        (
+            r"""## 3. Why k-means++ initialisation
+
+Uniformly sampling starting centroids can put two of them inside the same blob,
+which strands a cluster. k-means++ picks each new centroid with probability
+proportional to its squared distance from the nearest chosen one, so starts
+spread out. `n_init=10` then keeps the best of ten runs.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import kmeans_plus_plus
+import random
+
+seeds = []
+for seed in range(5):
+    centroids = kmeans_plus_plus(X, 3, random.Random(seed))
+    seeds.append(tuple(tuple(round(value, 2) for value in c) for c in centroids))
+print("k-means++ starts across five seeds:")
+for start in seeds:
+    print("  ", start)
+
+naive = KMeans(n_clusters=3, n_init=1, random_state=0).fit(X)
+steady = KMeans(n_clusters=3, n_init=10, random_state=0).fit(X)
+print(f"n_init=1  inertia: {naive.inertia_:.6f}")
+print(f"n_init=10 inertia: {steady.inertia_:.6f}")""",
+            "code",
+        ),
+        (
+            r"""## 4. Choosing k with the elbow method
+
+Inertia always falls as `k` grows -- at `k = n` it is exactly zero. The useful
+`k` is where the drop stops being dramatic. `elbow()` returns the numbers; plot
+them to see the bend.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import elbow
+
+curve = elbow(X, range(1, 7), random_state=7)
+for k, inertia in curve:
+    print(f"k={k}: inertia={inertia:.6f}")""",
+            "code",
+        ),
+        (
+            r"""# Plotting needs matplotlib (see requirements.txt).
+import matplotlib.pyplot as plt
+
+ks = [k for k, _ in curve]
+inertias = [inertia for _, inertia in curve]
+plt.plot(ks, inertias, marker="o")
+plt.xlabel("k")
+plt.ylabel("inertia")
+plt.title("Elbow plot")
+plt.xticks(ks)
+plt.show()""",
+            "code",
+        ),
+        (
+            r"""## 5. Known limitations
+
+- k-means assumes spherical, equally sized clusters; two moons or concentric
+  rings will be cut in the wrong place.
+- It is sensitive to scaling, so standardise features first.
+- Every run with a different seed can land in a different local minimum, which
+  is why `n_init` exists.""",
+            "md",
+        ),
+        (
+            r"""## Exercises
+
+1. Run k-means on two concentric rings and describe the failure visually.
+2. Implement the silhouette score and compare it with inertia as a way to pick
+   `k`.
+3. Cluster the income/age data from notebook 04 with and without standardising
+   and explain the difference.
+4. Replace the mean update with a median update and see which dataset benefits
+   (hint: outliers).""",
+            "md",
+        ),
+    ]
+
+
