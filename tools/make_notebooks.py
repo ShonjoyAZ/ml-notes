@@ -1180,3 +1180,11 @@ def assign(points, centroids):
     return [min(range(len(centroids)), key=lambda i: abs(p - centroids[i])) for p in points]
 
 
+def update(points, labels, k):
+    moved = []
+    for index in range(k):
+        members = [p for p, label in zip(points, labels) if label == index]
+        moved.append(sum(members) / len(members) if members else float("nan"))
+    return moved
+
+
