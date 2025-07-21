@@ -1311,3 +1311,53 @@ plt.show()""",
     ]
 
 
+def nb08() -> list[tuple[str, str]]:
+    return [
+        (
+            r"""# 08 · PCA and dimensionality reduction
+
+Principal component analysis finds the directions along which the data varies
+most, then lets you keep only the first few. Written out by hand it is just
+standardisation, a covariance matrix, and an eigenvector search.""",
+            "md",
+        ),
+        (
+            r"""## What you'll learn
+
+- Building a covariance matrix from scratch
+- Finding eigenvectors with power iteration and deflation
+- Explained variance ratio as "how much information lives in this direction"
+- Projecting data down and reconstructing it""",
+            "md",
+        ),
+        (BOOTSTRAP, "code"),
+        (
+            r"""## 1. Data with an obvious main axis
+
+Ten points stretched along $y \approx x$ with a bit of spread. The first
+principal component should point roughly at 45 degrees.""",
+            "md",
+        ),
+        (
+            r"""X = [
+    [2.5, 2.4], [0.5, 0.7], [2.2, 2.9], [1.9, 2.2], [3.1, 3.0],
+    [2.3, 2.7], [2.0, 1.6], [1.0, 1.1], [1.5, 1.6], [1.1, 0.9],
+]
+print(f"n = {len(X)} rows, d = {len(X[0])} features")""",
+            "code",
+        ),
+        (
+            r"""## 2. Standardise, then covary
+
+PCA is scale sensitive: a feature measured in thousands would dominate a
+feature measured in single digits. Standardising removes units, so covariance
+below is really a correlation matrix.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import StandardScaler
+
+scaled = StandardScaler().fit_transform(X)
+print("first three standardised rows:", [[round(v, 3) for v in row] for row in scaled[:3]])
+
+
