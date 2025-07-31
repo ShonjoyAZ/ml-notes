@@ -1361,3 +1361,36 @@ scaled = StandardScaler().fit_transform(X)
 print("first three standardised rows:", [[round(v, 3) for v in row] for row in scaled[:3]])
 
 
+def covariance_matrix(rows):
+    n = len(rows)
+    width = len(rows[0])
+    means = [sum(row[j] for row in rows) / n for j in range(width)]
+    matrix = [[0.0] * width for _ in range(width)]
+    for row in rows:
+        centred = [row[j] - means[j] for j in range(width)]
+        for i in range(width):
+            for j in range(width):
+                matrix[i][j] += centred[i] * centred[j] / (n - 1)
+    return matrix
+
+
+cov = covariance_matrix(scaled)
+print("covariance matrix:")
+for row in cov:
+    print("  ", [round(value, 6) for value in row])""",
+            "code",
+        ),
+        (
+            r"""## 3. Power iteration
+
+Multiplying any vector by the covariance matrix repeatedly amplifies the
+dominant eigenvector, because the largest eigenvalue grows fastest. Normalising
+after each step keeps the numbers usable, and the Rayleigh quotient recovers
+the eigenvalue along the way.""",
+            "md",
+        ),
+        (
+            r"""def mat_vec(matrix, vector):
+    return [sum(cell * value for cell, value in zip(row, vector)) for row in matrix]
+
+
