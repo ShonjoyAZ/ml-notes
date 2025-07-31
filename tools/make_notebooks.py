@@ -1459,3 +1459,15 @@ the leftover is the reconstruction error.""",
     return [[sum(a * b for a, b in zip(row, component)) for component in components] for row in rows]
 
 
+def reconstruct(projected, components):
+    return [
+        [sum(value * component[j] for value, component in zip(row, components)) for j in range(len(components[0]))]
+        for row in projected
+    ]
+
+
+one_d = project(scaled, [first_vector])
+rebuilt_one = reconstruct(one_d, [first_vector])
+rebuilt_two = reconstruct(project(scaled, [first_vector, second_vector]), [first_vector, second_vector])
+
+
