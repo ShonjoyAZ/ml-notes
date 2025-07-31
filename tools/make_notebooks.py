@@ -1399,3 +1399,63 @@ def normalise(vector):
     return [value / length for value in vector]
 
 
+def power_iteration(matrix, iterations=500, tolerance=1e-12):
+    vector = normalise([1.0] * len(matrix))
+    eigenvalue = 0.0
+    for _ in range(iterations):
+        product = mat_vec(matrix, vector)
+        eigenvalue = sum(a * b for a, b in zip(vector, product))  # Rayleigh quotient
+        updated = normalise(product)
+        if max(abs(a - b) for a, b in zip(updated, vector)) < tolerance:
+            vector = updated
+            break
+        vector = updated
+    return eigenvalue, vector
+
+
+first_value, first_vector = power_iteration(cov)
+print(f"eigenvalue 1 = {first_value:.6f}")
+print(f"eigenvector 1 = {[round(value, 6) for value in first_vector]}")""",
+            "code",
+        ),
+        (
+            r"""## 4. Deflation for the second component
+
+Subtract $\lambda_1 v_1 v_1^T$ from the covariance matrix. The dominant
+direction is now gone, so power iteration on the remainder returns the runner-up
+component.""",
+            "md",
+        ),
+        (
+            r"""def deflate(matrix, eigenvalue, vector):
+    return [
+        [
+            matrix[i][j] - eigenvalue * vector[i] * vector[j]
+            for j in range(len(matrix))
+        ]
+        for i in range(len(matrix))
+    ]
+
+
+residual = deflate(cov, first_value, first_vector)
+second_value, second_vector = power_iteration(residual)
+total = sum(cov[i][i] for i in range(len(cov)))
+print(f"eigenvalue 2 = {second_value:.6f}")
+print(f"eigenvector 2 = {[round(value, 6) for value in second_vector]}")
+print(f"explained variance ratio: {first_value / total:.4f}, {second_value / total:.4f}")
+print(f"sum of eigenvalues vs trace: {first_value + second_value:.6f} vs {total:.6f}")""",
+            "code",
+        ),
+        (
+            r"""## 5. Project and reconstruct
+
+Keeping one component means each row becomes a single number: its coordinate
+along $v_1$. Multiplying back by $v_1$ gives the best rank-1 approximation, and
+the leftover is the reconstruction error.""",
+            "md",
+        ),
+        (
+            r"""def project(rows, components):
+    return [[sum(a * b for a, b in zip(row, component)) for component in components] for row in rows]
+
+
