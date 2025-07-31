@@ -1394,3 +1394,8 @@ the eigenvalue along the way.""",
     return [sum(cell * value for cell, value in zip(row, vector)) for row in matrix]
 
 
+def normalise(vector):
+    length = sum(value * value for value in vector) ** 0.5
+    return [value / length for value in vector]
+
+
