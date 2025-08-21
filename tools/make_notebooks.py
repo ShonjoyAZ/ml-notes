@@ -1716,3 +1716,121 @@ print(summary.to_string(index=False))""",
     ]
 
 
+def nb10() -> list[tuple[str, str]]:
+    return [
+        (
+            r"""# 10 · Feature engineering
+
+Models are only as good as their inputs. This notebook turns a messy little
+table -- mixed scales, categories, missing values -- into a numeric matrix, and
+shows the one mistake that silently inflates every score: fitting a scaler on
+the full dataset.""",
+            "md",
+        ),
+        (
+            r"""## What you'll learn
+
+- Standardising and min-max scaling, and when to prefer each
+- One-hot encoding with a stable column order
+- Mean imputation for gaps
+- Binning and interaction features
+- Data leakage: why preprocessing belongs inside the split""",
+            "md",
+        ),
+        (BOOTSTRAP, "code"),
+        (
+            r"""## 1. The raw table
+
+Three features: age (years), income (dollars) and city (a category). One income
+is missing.""",
+            "md",
+        ),
+        (
+            r"""rows = [
+    [22.0, 42000.0, "almaty"],
+    [35.0, 78000.0, "astana"],
+    [41.0, 121000.0, "almaty"],
+    [29.0, None, "shymkent"],
+    [52.0, 154000.0, "astana"],
+    [47.0, 96000.0, "shymkent"],
+]
+print(f"{'age':>4} {'income':>9} {'city':<9}")
+for age, income, city in rows:
+    print(f"{age:>4.0f} {('missing' if income is None else f'{income:>9,.0f}')} {city:<9}")""",
+            "code",
+        ),
+        (
+            r"""## 2. Impute first
+
+Mean imputation is crude but honest: it keeps the row and preserves the column
+mean. Any statistic that would be computed on the test set is leakage, so the
+mean must come from training rows only.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import impute_mean
+
+numeric = [[age, income] for age, income, _ in rows]
+filled = impute_mean(numeric)
+print("imputed income column:", [row[1] for row in filled])
+mean_income = sum(row[1] for row in filled) / len(filled)
+print(f"column mean after imputation: {mean_income:,.2f}")""",
+            "code",
+        ),
+        (
+            r"""## 3. Scale
+
+Standardisation gives mean 0, standard deviation 1 and is the default for
+anything distance based (KNN, k-means, PCA). Min-max keeps the shape and maps to
+a fixed interval, which is handy for bounded inputs but very sensitive to a
+single outlier.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import MinMaxScaler, StandardScaler
+
+standard = StandardScaler().fit_transform(filled)
+minmax = MinMaxScaler().fit_transform(filled)
+
+print(f"{'age z':>8} {'income z':>9} {'age 0-1':>8} {'income 0-1':>11}")
+for z_row, m_row in zip(standard, minmax):
+    print(f"{z_row[0]:>8.3f} {z_row[1]:>9.3f} {m_row[0]:>8.3f} {m_row[1]:>11.3f}")""",
+            "code",
+        ),
+        (
+            r"""## 4. Encode categories
+
+One-hot encoding turns a categorical column into indicator columns. Fixing the
+category order matters: model coefficients are positional, so reordering the
+columns reshuffles the weights.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import one_hot
+
+cities = [city for _, _, city in rows]
+encoded, categories = one_hot(cities)
+print("categories:", categories)
+print("encoded rows:", encoded)
+
+# A fixed vocabulary keeps column meaning stable for future rows.
+new_row_encoded, _ = one_hot(["astana"], categories=categories)
+print("new row encoded:", new_row_encoded)""",
+            "code",
+        ),
+        (
+            r"""## 5. Binning and interaction features
+
+Binning smooths noisy numeric features into ordered buckets; interactions let a
+linear model represent "young *and* high income". Both are cheap to compute and
+easy to explain.""",
+            "md",
+        ),
+        (
+            r"""def bin_age(age, edges=(25.0, 40.0, 55.0)):
+    for index, edge in enumerate(edges):
+        if age < edge:
+            return f"bucket_{index}"
+    return f"bucket_{len(edges)}"
+
+
