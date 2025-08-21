@@ -1471,3 +1471,54 @@ rebuilt_one = reconstruct(one_d, [first_vector])
 rebuilt_two = reconstruct(project(scaled, [first_vector, second_vector]), [first_vector, second_vector])
 
 
+def mse(a, b):
+    return sum((x - y) ** 2 for row_a, row_b in zip(a, b) for x, y in zip(row_a, row_b)) / (len(a) * len(a[0]))
+
+
+print("compressed coordinates (PC1):", [round(row[0], 3) for row in one_d])
+print(f"reconstruction MSE with 1 component: {mse(scaled, rebuilt_one):.6f}")
+print(f"reconstruction MSE with 2 components: {mse(scaled, rebuilt_two):.6f}")""",
+            "code",
+        ),
+        (
+            r"""## 6. Seeing it
+
+The projection is the shadow of the data on the main axis. (Plotting needs
+matplotlib, listed in `requirements.txt`.)""",
+            "md",
+        ),
+        (
+            r"""# Plotting needs matplotlib (see requirements.txt).
+import matplotlib.pyplot as plt
+
+xs = [row[0] for row in scaled]
+ys = [row[1] for row in scaled]
+line_x = [-3.0, 3.0]
+line_y = [value * (first_vector[1] / first_vector[0]) for value in line_x]
+
+plt.scatter(xs, ys, label="standardised points")
+plt.plot(line_x, line_y, color="tab:red", label="PC1")
+plt.axhline(0.0, color="gray", linewidth=0.5)
+plt.axvline(0.0, color="gray", linewidth=0.5)
+plt.gca().set_aspect("equal")
+plt.legend()
+plt.title("First principal component")
+plt.show()""",
+            "code",
+        ),
+        (
+            r"""## Exercises
+
+1. Extend the deflation loop to three dimensions and check the eigenvalues sum
+   to the trace.
+2. Compare power iteration against the closed-form 2x2 eigenvalue formula and
+   measure the iteration count needed for 1e-12 agreement.
+3. Whiten the projection (divide each component by the square root of its
+   eigenvalue) and confirm the new covariance is identity.
+4. Apply this to the mixed-scale data from notebook 04 and explain why skipping
+   standardisation gives a component that is basically the income feature.""",
+            "md",
+        ),
+    ]
+
+
