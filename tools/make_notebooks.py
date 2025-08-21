@@ -1834,3 +1834,85 @@ easy to explain.""",
     return f"bucket_{len(edges)}"
 
 
+def ratio(income, age):
+    return income / age
+
+
+print(f"{'age':>4} {'bucket':<10} {'income/age':>12}")
+for age, income in filled:
+    print(f"{age:>4.0f} {bin_age(age):<10} {ratio(income, age):>12,.2f}")""",
+            "code",
+        ),
+        (
+            r"""## 6. Put it together
+
+A hand-written transformer keeps the order of operations explicit. Standardise
+the numeric block, one-hot the categorical block, concatenate.""",
+            "md",
+        ),
+        (
+            r"""def build_features(rows, scaler=None, categories=None):
+    numeric = impute_mean([[age, income] for age, income, _ in rows])
+    scaler = scaler or StandardScaler().fit(numeric)
+    encoded, categories = one_hot([city for _, _, city in rows], categories)
+    scaled = scaler.transform(numeric)
+    return [z_row + flags for z_row, flags in zip(scaled, encoded)], scaler, categories
+
+
+features, scaler, categories = build_features(rows)
+print(f"design matrix: {len(features)} rows x {len(features[0])} columns")
+for row in features:
+    print("  ", [round(value, 3) for value in row])""",
+            "code",
+        ),
+        (
+            r"""## 7. The leakage trap
+
+Watch what happens when the scaler is fitted before the split: the training
+matrix suddenly knows the test rows' mean. The effect is small here, but on
+small datasets it can be the difference between a believable score and a
+fantasy.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import train_test_split
+
+# Wrong: fit on every row, including the ones you will test on.
+leaky_scaler = StandardScaler().fit(impute_mean([[a, i] for a, i, _ in rows]))
+# Right: fit on the training rows only, then transform the test rows.
+clean_scaler = StandardScaler().fit(impute_mean([[a, i] for a, i, _ in rows[:4]]))
+print(f"leaky mean income (scaled units): {leaky_scaler.mean_[1]:,.2f}")
+print(f"clean mean income (scaled units): {clean_scaler.mean_[1]:,.2f}")
+
+X_train, X_test, _, _ = train_test_split([[a, i or 0.0] for a, i, _ in rows], [0] * 6, test_size=0.34, random_state=3)
+print(f"split sizes: train={len(X_train)} test={len(X_test)}")""",
+            "code",
+        ),
+        (
+            r"""## Exercises
+
+1. Replace mean imputation with median imputation and explain which feature
+   benefits.
+2. Add a "has_missing_income" indicator column and argue for or against it.
+3. Implement target encoding for `city` using training-fold means only.
+4. Build the same feature matrix in a function that takes a raw row and returns
+   the transformed vector, then verify it matches `build_features` row by row.""",
+            "md",
+        ),
+    ]
+
+
+REGISTRY = [
+    ("01_linear_regression_from_scratch", nb01),
+    ("02_gradient_descent", nb02),
+    ("03_logistic_regression", nb03),
+    ("04_knn", nb04),
+    ("05_decision_tree", nb05),
+    ("06_random_forest", nb06),
+    ("07_kmeans_clustering", nb07),
+    ("08_pca_dimensionality_reduction", nb08),
+    ("09_model_evaluation_metrics", nb09),
+    ("10_feature_engineering", nb10),
+]
+
+
