@@ -1522,3 +1522,197 @@ plt.show()""",
     ]
 
 
+def nb09() -> list[tuple[str, str]]:
+    return [
+        (
+            r"""# 09 · Model evaluation metrics
+
+A single accuracy number hides almost everything interesting. This notebook
+builds the confusion matrix, the precision/recall trade-off, ROC AUC and the
+regression metrics, all by hand, then checks them against `mlnotes.metrics`.""",
+            "md",
+        ),
+        (
+            r"""## What you'll learn
+
+- Reading a confusion matrix without getting lost
+- Why precision and recall pull in opposite directions
+- Computing ROC AUC by ranking instead of plotting
+- MSE / RMSE / MAE / R² and when each one lies to you
+- Why the test set must never influence fitting decisions""",
+            "md",
+        ),
+        (BOOTSTRAP, "code"),
+        (
+            r"""## 1. A worked confusion matrix
+
+Twelve predictions, two classes. Positive means "churned".""",
+            "md",
+        ),
+        (
+            r"""y_true = [1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0]
+y_pred = [1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0]
+
+tp = sum(1 for truth, pred in zip(y_true, y_pred) if truth == 1 and pred == 1)
+fp = sum(1 for truth, pred in zip(y_true, y_pred) if truth == 0 and pred == 1)
+fn = sum(1 for truth, pred in zip(y_true, y_pred) if truth == 1 and pred == 0)
+tn = sum(1 for truth, pred in zip(y_true, y_pred) if truth == 0 and pred == 0)
+print(f"tp={tp} fp={fp} fn={fn} tn={tn}")
+
+precision_by_hand = tp / (tp + fp)
+recall_by_hand = tp / (tp + fn)
+print(f"precision = {precision_by_hand:.4f}")
+print(f"recall    = {recall_by_hand:.4f}")
+print(f"f1        = {2 * precision_by_hand * recall_by_hand / (precision_by_hand + recall_by_hand):.4f}")""",
+            "code",
+        ),
+        (
+            r"""## 2. The same numbers from the library
+
+`confusion_matrix` returns `matrix[actual][predicted]` with rows and columns in
+sorted label order, so `matrix[1][1]` is `tp`.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import accuracy, confusion_matrix, f1, precision, recall
+
+matrix = confusion_matrix(y_true, y_pred)
+print("matrix[actual][predicted] =", matrix)
+print(f"accuracy  = {accuracy(y_true, y_pred):.4f}")
+print(f"precision = {precision(y_true, y_pred):.4f}")
+print(f"recall    = {recall(y_true, y_pred):.4f}")
+print(f"f1        = {f1(y_true, y_pred):.4f}")
+assert matrix == [[tn, fp], [fn, tp]]""",
+            "code",
+        ),
+        (
+            r"""## 3. ROC AUC from ranks
+
+Instead of drawing the ROC curve, count how often a random positive is scored
+above a random negative. That probability *is* the AUC, and it can be computed
+with a single sort:
+
+$$\text{AUC} = \frac{\sum \text{rank}(positive) - \frac{n_+ (n_+ + 1)}{2}}{n_+ n_-}$$""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import roc_auc
+
+scores = [0.9, 0.4, 0.35, 0.8, 0.1, 0.65, 0.55, 0.2, 0.3, 0.15, 0.7, 0.05]
+labels = y_true
+
+pairs = sorted(zip(scores, labels))
+rank_total = 0.0
+positives = 0
+for position, (score, label) in enumerate(pairs, start=1):
+    if label == 1:
+        rank_total += position
+        positives += 1
+negatives = len(pairs) - positives
+manual_auc = (rank_total - positives * (positives + 1) / 2) / (positives * negatives)
+print(f"rank sum of positives = {rank_total}")
+print(f"manual AUC            = {manual_auc:.6f}")
+print(f"mlnotes.roc_auc       = {roc_auc(labels, scores):.6f}")""",
+            "code",
+        ),
+        (
+            r"""## 4. Threshold sweep
+
+Push the threshold up and precision rises while recall falls. There is no
+threshold that improves both; pick one from the cost of each error type.""",
+            "md",
+        ),
+        (
+            r"""print(f"{'threshold':>9} {'precision':>9} {'recall':>7} {'f1':>7}")
+for threshold in (0.1, 0.3, 0.5, 0.6, 0.7, 0.9):
+    guessed = [1 if score >= threshold else 0 for score in scores]
+    print(
+        f"{threshold:>9.2f} {precision(labels, guessed):>9.4f} "
+        f"{recall(labels, guessed):>7.4f} {f1(labels, guessed):>7.4f}"
+    )""",
+            "code",
+        ),
+        (
+            r"""## 5. Regression metrics
+
+MSE punishes big misses (it squares), MAE is in the original units, RMSE is
+also in the original units but still weights large errors heavily, and R² is
+relative to "always predict the mean".""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import mae, mse, r2, rmse
+
+truth = [3.0, -0.5, 2.0, 7.0]
+guess = [2.5, 0.0, 2.0, 8.0]
+print(f"MSE  = {mse(truth, guess):.6f}")
+print(f"RMSE = {rmse(truth, guess):.6f}")
+print(f"MAE  = {mae(truth, guess):.6f}")
+print(f"R2   = {r2(truth, guess):.6f}")
+
+# A single wild miss hurts MSE far more than MAE.
+outlier_truth = [1.0, 2.0, 3.0, 100.0]
+outlier_guess = [1.0, 2.0, 3.0, 4.0]
+print(f"outlier MSE={mse(outlier_truth, outlier_guess):.1f} MAE={mae(outlier_truth, outlier_guess):.1f}")""",
+            "code",
+        ),
+        (
+            r"""## 6. Split discipline
+
+Measuring on training rows rewards memorisation. Splitting first and only
+looking at the test rows costs one line and gives an honest estimate.""",
+            "md",
+        ),
+        (
+            r"""from mlnotes import DecisionTreeClassifier, train_test_split
+
+X = [[float(index)] for index in range(20)]
+y = ["even" if index % 2 == 0 else "odd" for index in range(20)]
+
+train_X, test_X, train_y, test_y = train_test_split(X, y, test_size=0.25, random_state=17)
+model = DecisionTreeClassifier().fit(train_X, train_y)
+print(f"train accuracy = {model.score(train_X, train_y):.4f}")
+print(f"test  accuracy = {model.score(test_X, test_y):.4f}  # the only number that counts")""",
+            "code",
+        ),
+        (
+            r"""## 7. Optional: one table for everything
+
+If pandas is installed (`requirements.txt`) this cell prints every metric for
+the same predictions.""",
+            "md",
+        ),
+        (
+            r"""# Needs pandas (see requirements.txt).
+import pandas as pd
+
+summary = pd.DataFrame(
+    {
+        "metric": ["accuracy", "precision", "recall", "f1"],
+        "value": [
+            accuracy(y_true, y_pred),
+            precision(y_true, y_pred),
+            recall(y_true, y_pred),
+            f1(y_true, y_pred),
+        ],
+    }
+)
+print(summary.to_string(index=False))""",
+            "code",
+        ),
+        (
+            r"""## Exercises
+
+1. Build a multi-class confusion matrix for three labels and compute macro
+   precision by hand.
+2. Add a tolerance-based accuracy for regression (`|error| < 0.5`) and discuss
+   why it is rarely reported.
+3. Recompute AUC with tied scores in two places and confirm the tie handling
+   matches `roc_auc`.
+4. Repeat section 6 fifty times with different seeds and report the mean and
+   spread of the test accuracy.""",
+            "md",
+        ),
+    ]
+
+
