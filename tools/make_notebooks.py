@@ -1926,3 +1926,16 @@ def write_notebook(name: str, builder) -> Path:
     return path
 
 
+def main() -> int:
+    NOTEBOOK_DIR.mkdir(parents=True, exist_ok=True)
+    total_cells = 0
+    for name, builder in REGISTRY:
+        path = write_notebook(name, builder)
+        document = json.loads(path.read_text(encoding="utf-8"))
+        code_cells = sum(1 for cell in document["cells"] if cell["cell_type"] == "code")
+        total_cells += len(document["cells"])
+        print(f"{path.name}: {len(document['cells'])} cells ({code_cells} code)")
+    print(f"\n{len(REGISTRY)} notebooks, {total_cells} cells total -> {NOTEBOOK_DIR}")
+    return 0
+
+
