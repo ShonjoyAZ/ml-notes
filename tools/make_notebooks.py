@@ -1916,3 +1916,13 @@ REGISTRY = [
 ]
 
 
+def write_notebook(name: str, builder) -> Path:
+    """Serialise one notebook and return its path."""
+    prefix = name.split("_")[0]
+    cells = builder()
+    document = build(cells, prefix=prefix)
+    path = NOTEBOOK_DIR / f"{name}.ipynb"
+    path.write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return path
+
+
