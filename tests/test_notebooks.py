@@ -31,3 +31,71 @@ EXPECTED = [
 CELL_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
+class TestNotebookCollection(unittest.TestCase):
+    def test_generator_script_is_present(self):
+        self.assertTrue(GENERATOR.is_file(), f"missing {GENERATOR}")
+
+    def test_all_expected_notebooks_exist(self):
+        found = sorted(path.name for path in NOTEBOOK_DIR.glob("*.ipynb"))
+        self.assertEqual(found, EXPECTED)
+
+    def test_every_notebook_is_valid_nbformat_4(self):
+        for name in EXPECTED:
+            with self.subTest(notebook=name):
+                with (NOTEBOOK_DIR / name).open(encoding="utf-8") as handle:
+                    document = json.load(handle)
+                self.assertEqual(document["nbformat"], 4)
+                self.assertIn(document["nbformat_minor"], (4, 5))
+                self.assertIsInstance(document["cells"], list)
+                self.assertEqual(
+                    document["metadata"]["kernelspec"]["name"], "python3"
+                )
+                self.assertEqual(
+                    document["metadata"]["language_info"]["name"], "python"
+                )
+
+    def test_cells_are_well_formed(self):
+        for name in EXPECTED:
+            with self.subTest(notebook=name):
+                with (NOTEBOOK_DIR / name).open(encoding="utf-8") as handle:
+                    cells = json.load(handle)["cells"]
+                self.assertGreaterEqual(len(cells), 8)
+                kinds = {cell["cell_type"] for cell in cells}
+                self.assertEqual(kinds, {"markdown", "code"})
+                for cell in cells:
+                    self.assertRegex(cell["id"], CELL_ID)
+                    self.assertIsInstance(cell["metadata"], dict)
+                    self.assertIsInstance(cell["source"], list)
+                    self.assertTrue("".join(cell["source"]).strip())
+
+    def test_code_cells_have_sequential_execution_counts_and_output_lists(self):
+        for name in EXPECTED:
+            with self.subTest(notebook=name):
+                with (NOTEBOOK_DIR / name).open(encoding="utf-8") as handle:
+                    cells = json.load(handle)["cells"]
+                counters = [
+                    cell["execution_count"]
+                    for cell in cells
+                    if cell["cell_type"] == "code"
+                ]
+                self.assertEqual(counters, list(range(1, len(counters) + 1)))
+                for cell in cells:
+                    if cell["cell_type"] != "code":
+                        continue
+                    self.assertIsInstance(cell["outputs"], list)
+                    for output in cell["outputs"]:
+                        self.assertIn(
+                            output["output_type"],
+                            {"stream", "execute_result", "display_data", "error"},
+                        )
+
+    def test_notebooks_open_with_the_repository_package(self):
+        for name in EXPECTED:
+            with self.subTest(notebook=name):
+                with (NOTEBOOK_DIR / name).open(encoding="utf-8") as handle:
+                    cells = json.load(handle)["cells"]
+                source = "\n".join("".join(cell["source"]) for cell in cells)
+                self.assertIn("mlnotes", source)
+                self.assertIn("sys.path", source)
+
+
