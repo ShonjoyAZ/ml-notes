@@ -99,3 +99,5 @@ class TestNotebookCollection(unittest.TestCase):
                 self.assertIn("sys.path", source)
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
