@@ -49,3 +49,14 @@ All notable changes to this project are documented here. The format follows
 - The decision tree paired a filtered label list with the unfiltered feature
   mask, producing empty child nodes on multiway splits.
 
+## [0.1.0] - 2026-11-12
+
+### Added
+
+- `LinearRegression` with the normal equation (Gaussian elimination with
+  partial pivoting) and batch gradient descent.
+- `mlnotes.metrics`: accuracy, precision, recall, F1, confusion matrix, ROC AUC,
+  MSE, RMSE, MAE and R².
+- `mlnotes.preprocess`: `StandardScaler`, `MinMaxScaler`, seeded
+  `train_test_split`, `one_hot` and `impute_mean`.
+- The first four notebooks and the unittest suite.
